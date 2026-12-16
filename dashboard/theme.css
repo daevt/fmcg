@@ -11,7 +11,7 @@ h3 { font-size: 1.1rem !important; letter-spacing: -.018em; padding-top: .1rem !
 [data-testid="stMetricValue"] { letter-spacing: -.045em; font-weight: 600; font-size: clamp(1.48rem, 2.25vw, 2.15rem); }
 [data-testid="stSegmentedControl"] button { font-weight: 500; }
 .st-key-navigation [data-testid="stButtonGroup"] { display: flex; flex-wrap: wrap; gap: .3rem; }
-.st-key-navigation button { padding: .6rem 1rem; min-height: 2.9rem; border-radius: .55rem !important; }
+.st-key-navigation button { padding: .5rem .5rem; min-height: 2.9rem; border-radius: .55rem !important; }
 .st-key-navigation button p { font-size: .92rem; font-weight: 560; }
 .brand { display: flex; align-items: center; gap: .8rem; color: #122D46; }
 .brand b { letter-spacing: -.05em; font-size: 1.28rem; }
@@ -23,7 +23,7 @@ h3 { font-size: 1.1rem !important; letter-spacing: -.018em; padding-top: .1rem !
 .insight span { line-height: 1.48; font-size: 1rem; }
 @media(max-width: 840px) {
     .block-container { padding: 2.8rem 1rem 2.5rem; }
-    .brand small { display: none; }
+    .brand small { font-size: .65rem; padding: .22rem .38rem; }
     .brand span { font-size: .87rem; }
     .insight { grid-template-columns: 1fr; gap: .35rem; padding: 1rem; }
     .st-key-navigation button { min-height: 2.1rem; padding: .3rem .55rem; }

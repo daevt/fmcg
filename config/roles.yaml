@@ -13,8 +13,8 @@ TV2:
   role: Data Analyst
   branch: codex/role-data-analyst
   lead: [04-eda, 09-inventory-optimization, 13-report-release]
-  notebooks: [1, 4, 5, 15]
-  tests: [eda, inventory]
+  notebooks: [1, 4, 5, 15, 22]
+  tests: [eda, inventory, finance]
   slides: [1, 2, 3, 6, 15]
   review: TV1
   report: "Executive summary, chapters 1, 3 and 8, results in 6.5–6.8, chapter 6 and presentation editor"

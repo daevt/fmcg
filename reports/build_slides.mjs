@@ -1,6 +1,6 @@
 /**
  * Build the local PowerPoint from the project's latest measured results.
- * Run from the repository root after notebook 17. No network access is needed.
+ * Run from the repository root after notebook 23 on the research profile. No network access is needed.
  * Set RUNTIME_NODE_MODULES to the directory containing @oai/artifact-tool.
  * Optional: PRESENTATIONS_SKILL_DIR and RUNTIME_PYTHON enable package validation.
  */
@@ -149,14 +149,14 @@ function line(name,values,color,width=4){
 // 3. Measures of service and cost
 {
   const s=page('How the planner measures service',
-    'A single unfilled unit makes a weekly cycle fail. Fill rate measures the fraction of units supplied, so it can look strong even when many weeks contain a shortage. We pool only complete observed weeks when comparing policies.',
+    'A single unfilled unit makes a weekly cycle fail. Fill rate measures the fraction of units supplied, so it can look strong even when many weeks contain a shortage. We count complete weeks for each store and product group. During selection, each group must stay within the number of expired units under the standard reserve.',
     'Project KPI definitions, config/base.yaml, config/inventory.yaml and src/fmcg/policy.py.');
   text(s,'Target',goal,69,168,365,159,132,teal,true);
   body(s,'Target share of weekly cycles with no unmet demand',75,339,355,152,32);
   table(s,[['Measure','Calculation'],['Fill rate','Units sold ÷ units demanded'],
      ['Stockout rate','Open days with a shortage ÷ open days'],
-     ['Inventory cost','Holding cost plus expiry and shortage costs']],475,181,[206,526],83,{leftCols:2,font:24});
-  note(s,`Among policies that reach ${goal}, we choose the least costly. If none qualify, we rank them by service first, then by cost.`);
+     ['Inventory cost','Holding, expiry, shortages and delivery fees']],475,181,[206,526],83,{leftCols:2,font:24});
+  note(s,`We limit expiry to the standard policy’s level and seek the lowest cost at ${goal} service for each group. If needed, we maximize service within that limit.`);
 }
 
 // 4. Observations
@@ -252,8 +252,8 @@ function line(name,values,color,width=4){
 // 10. Forecast uncertainty
 {
   const s=page('How often did the forecast intervals cover demand?',
-    `We used eight weeks of calibration targets ending 6 February 2015. On each open day we added the fifth and ninety-fifth residual percentiles for that category and horizon. The mean test interval width was ${number(winner.mean_width,1)} units. The 95% service target describes full weeks without a shortage.`,
-    'calibration_metrics.csv, test_metrics.csv and test_interval_coverage.csv.');
+    `We used eight weeks of calibration targets ending 6 February 2015. We compared residual percentiles with conformal intervals based on scaled absolute forecast errors. The first calibration block ended on 9 January 2015. On the second block we prioritized methods within two percentage points of 90% coverage, then minimized the interval score. When neither qualified, we chose the closest coverage. The conformal method won ${data.methods.conformal||0} of 28 product group and horizon comparisons. Coverage with the original intervals was ${pct(data.original.interval_coverage)}. The mean test interval width was ${number(winner.mean_width,1)} units. The 95% service target describes full weeks without a shortage.`,
+    'interval_selection.csv, interval_comparison.csv, test_metrics.csv and test_interval_coverage.csv.');
   const values = cat=>data.intervals.filter(r=>r.category===cat).sort((a,b)=>a.horizon-b.horizon).map(r=>r.interval_coverage);
   chart(s,'line','Open-day coverage by forecast horizon in days', Array.from({length:14},(_,i)=>String(i+1)),
     [line('Long shelf life',values('long_life'),teal),line('Short shelf life',values('short_life'),orange),
@@ -261,13 +261,13 @@ function line(name,values,color,width=4){
         min:Math.max(0, Math.floor(10*Math.min(...data.intervals.map(r=>r.interval_coverage)))/10-.1),max:1,step:.1});
   text(s,'Realized coverage',pct(winner.interval_coverage),824,188,400,104,77,teal,true);
   body(s,`of ${number(winner.open_n)} open-day outcomes fell inside the 90% interval. It spanned ${number(winner.mean_width)} units on average.`,831,306,372,164,29);
-  note(s,'Safety stock covers the 95th percentile of cumulative error over delivery and review days.');
+  note(s,`${winner.interval_coverage>.92?'Coverage exceeded the 90% target.':winner.interval_coverage<.88?'Coverage fell below the 90% target.':'Coverage was near the 90% target.'} The reserve uses a separate measure of cumulative forecast error.`);
 }
 
 // 11. Example
 {
   const s=page('A weekly order for store '+demo.store,
-    `At the close of ${demoDate} the planner reviews the long shelf life group. Supply takes ${demo.lead} days. The inventory position includes ${number(demo.stock)} units on hand and ${number(demo.inbound)} expected arrivals. The service uses unrounded forecasts and the calibrated safety stock. It applies pack size and any capacity or shelf life constraints.`,
+    `At the close of ${demoDate} the planner reviews the long shelf life group. Supply takes ${demo.lead} days. The inventory position includes ${number(demo.stock)} units on hand and ${number(demo.inbound)} expected arrivals. In the Demand Forecasting view, compare a 14-day display with a one-day display. Both show the same order under the standard reserve. The service uses unrounded forecasts and the calibrated safety stock. It applies pack size and any capacity or shelf life constraints.`,
     'Local POST /api/forecast, model release '+model.version+'. Inputs from the scenario ledger and safety_stock.csv.');
   table(s,[['Order calculation','Units'],
     [`${order.protection_days}-day demand forecast`,number(order.expected_demand,1)],
@@ -283,69 +283,74 @@ function line(name,values,color,width=4){
 
 // 12. Economic comparison
 {
-  const gains = policies.map(({before,after})=>({served:after.served-before.served,cost:after.cost-before.cost,
-    expiry:after.expired-before.expired, lost:after.lost-before.lost}));
-  const hits=policies.filter(p=>p.after.service>=settings.service_target).length;
-  const title=[`Both groups fell short of ${goal} cycle service`,`Only one group reached ${goal} cycle service`,`Both groups reached ${goal} cycle service`][hits];
-  const s=page(title,
-    `We tested five safety-stock multiples for two forecast rules using identical starting lots after 13 weeks of inventory simulation. We chose the policy on 16 weeks of data, then held it fixed for the eight weeks ending 24 July 2015. The comparison uses ${method(model.champion)} with a 1× buffer as the reference. Service counts complete weeks with no missed units. The cost includes 0.02 per unit held overnight, expiry at the scenario price and two units of currency per missing unit. The short shelf life policy changed expiry by ${delta(gains[1].expiry)} units.`,
-    'policies.csv, choices.csv and config/inventory.yaml. All costs use simulated currency.');
-  body(s,'We selected the safety stock for each product group over 16 weeks and tested those choices over the next eight weeks.',70,131,1135,91,29);
-  table(s,[['Product group','Buffer','Service at 1×','New service','Cost change','Lost units¹'],
-    ...policies.map(({before,after},i)=>[group(after.category),number(after.multiplier,1)+'×',pct(before.service),
-      pct(after.service),delta(gains[i].cost),delta(gains[i].lost)])],
-    70,253,[233,123,208,185,191,198],81,{font:24});
-  text(s,'Cost basis','¹ The last two columns show changes relative to a 1× buffer. Costs use simulated currency.',72,503,1140,48,21,gray);
-  note(s,`Short-life goods had ${change(gains[1].served,"fully served cycles")} and ${change(gains[1].expiry,"expired units")}.`,orange);
+  const {reference,category,store}=policies;
+  const {service,solver}=data;
+  const hits=Object.values(service).filter(v=>v>=settings.service_target).length;
+  const siteOnly=solver.short_life;
+  const s=page('Eight weeks of inventory decisions',
+    `We selected a reserve for every store and product group using the first 16 weeks, then tested the fixed choices for eight weeks through 24 July 2015. A mixed-integer program checked five reserve levels and a one-day reduction in delivery time for short-life goods. Expiry could not exceed the reference count for either group during selection. The best short-life result under that constraint was ${siteOnly.served} of ${siteOnly.cycles} weeks, against a requirement of ${siteOnly.required_served}. We simulated ${store.express_orders} faster deliveries in the test. The comparison assumes no extra delivery fee. Service is the share of complete weekly cycles with no missed demand. Costs include holding, expiry and shortages.`,
+    'store_evaluation.csv, store_solver.csv and config/inventory.yaml. Monetary amounts use simulated currency.');
+  body(s,'We compared a standard reserve with rules chosen by product group and by store. The store rules also allowed faster deliveries for goods with a short shelf life.',70,127,1133,92,28);
+  table(s,[['Ordering rule','Service','Unfilled units','Expired units','Total cost'],
+    ...[['Standard reserve (1×)',reference],['By product group',category],['By store and group',store]].map(([name,r])=>
+      [name,pct(r.service),number(r.lost),number(r.expired),number(r.cost)])],
+    70,246,[321,157,224,220,216],65,{font:25,focus:3});
+  text(s,'Cost basis','Costs use simulated currency and exclude setup costs and extra fees for faster deliveries.',71,515,1138,46,22,gray);
+  note(s,`Service under the store rules reached ${pct(service.long_life)} for long-life goods and ${pct(service.short_life)} for short-life goods. ${['Both fell below','One fell below','Both met'][hits]} the ${goal} target.`,hits===2?teal:orange);
 }
 
 // 13. Demonstration
 {
-  const s=page('The replenishment dashboard',
-    `Use the local Streamlit app with the API running. Open Demand Forecasting, choose store ${demo.store} and the long shelf life category on ${demoDate}. Use the original stock and inbound amounts. Compare one day with fourteen, then add 120 units to on-hand stock. Show the matching response in /api/docs. The application runs a historical planning exercise and places no purchase orders.`,
-    'docs/dashboard.md, docs/api.md and local model inference under release '+model.version+'.');
-  subject(s,`Store ${demo.store} on ${demoDate}`,70,154,590);
-  body(s,`The dashboard shows recent sales alongside the next 14 days of estimated demand and prediction intervals.`,70,213,551,159,30);
-  body(s,`The order stays at ${number(order.quantity)} units when the planner displays only tomorrow’s forecast.`,70,398,547,137,30);
-  table(s,[['Display','Stock','Order'],['14 days',number(demo.stock),number(order.quantity)],
-    ['1 day',number(demo.stock),number(order.quantity)],
-    ['14 days',number(demo.stock+120),number(demo.adjusted)]],
-    684,202,[172,179,176],76,{font:25,focus:3});
-  note(s,'The dashboard calls the local API. Planners can change the stock level or case size.');
+  const {economics:e}=data;
+  const s=page('How setup costs affect the return',
+    `Open Financial Analysis and the What-if Simulator. Compare each store with the standard reserve. Count the setup charge once per store even when both groups change. Across ${e.stores} stores, an assumed cost of ${number(e.cost)} each totals ${number(e.invested)}. Net savings equal the reduction in operating cost less setup costs. The return divides net savings by setup costs. In this eight-week scenario the break-even setup budget is ${number(e.gross/e.stores,2)} per participating store, assuming no fee for faster delivery. The local research run uses Rossmann data. The synthetic demonstration uses separate data, so its values differ from this research example.`,
+    'finance.csv, store_evaluation.csv and the financial analysis notebook.');
+  text(s,'Operating savings',number(e.gross),66,163,440,117,89,teal,true);
+  body(s,`in simulated operating savings over eight weeks across ${e.stores} stores that changed their orders.`,
+    72,283,427,168,29);
+  body(s,'The comparison assumes no extra delivery fees.',72,462,425,92,25);
+  table(s,[['Setup per store','Net savings','Return'],
+     ...e.scenarios.map(v=>[number(v.fee),number(v.net),v.roi==null?'N/A':pct(v.roi)])],
+    548,175,[247,216,198],79,{font:25,focus:2});
+  text(s,'Fee assumption','All amounts use simulated currency.',551,504,657,46,23,gray);
+  note(s,`The store rules break even at an average setup cost of ${number(e.gross/e.stores,2)} per participating store.`);
 }
 
 // 14. Monitoring
 {
-  const s=page('When a forecast needs investigation',
-    `The 14-day rolling window requires at least seven observed outcomes per store, category and horizon. An error above the greater of 10 units or 125% of calibration MAE on two consecutive dates triggers an alert. The normal run contains ${number(monitor.normal.episodes)} alert episodes and the stress run contains ${number(monitor.shock.episodes)}. Repeated daily flags can belong to a single episode. Both runs compare the original forecasts with ${number(monitor.normal.matched)} released observations.`,
-    'monitoring_summary.json and src/fmcg/monitoring.py. The demand shock is a simulated stress test.');
-  chart(s,'bar','Forecast rows flagged for review',['Normal demand','Demand shock'],
+  const {trial:t}=data;
+  const changeText = t.mae_gain==null ? 'The trial needs more observations.' :
+    `Retraining ${t.mae_gain>=0?'reduced':'increased'} mean absolute error by ${pct(Math.abs(t.mae_gain))}. We require at least a 5% reduction.`;
+  const s=page('When should the team replace the model?',
+    `Replay the dashboard one day at a time. The 14-day rolling window requires seven observations. A mean absolute error above both 10 units and 125% of the calibration value for two consecutive days triggers a review. We counted ${number(monitor.normal.episodes)} normal and ${number(monitor.shock.episodes)} stress episodes. Several flagged predictions can belong to one episode. We trained the candidate through ${t.cutoff} and compared ${number(t.champion.n)} forecasts per model. The comparison uses the same demand, inventory and reserve. A replacement also requires no increase in weighted error or cost, no drop in service and human approval.`,
+    'monitoring_summary.json, model_comparison.json and the local retraining trial.');
+  chart(s,'bar','Forecasts flagged for review',['Normal demand','Demand shock'],
     [{name:'Flagged forecasts',values:[monitor.normal.alert_rows,monitor.shock.alert_rows],fill:orange,points:[{idx:0,fill:teal}]}],
     {valueLabels:true,format:'#,##0',width:640,height:381,max:Math.ceil(monitor.shock.alert_rows/5000)*5000+2500});
-  subject(s,'Stress test',755,159,434);
-  body(s,'After the first week, we added 1,000 units of demand on each open day.',755,215,438,113,27);
-  subject(s,'Alert threshold',755,345,438);
-  body(s,'The 14-day average absolute error must exceed 125% of its reference value and 10 units for two days in a row.',755,397,456,160,26);
-  note(s,'Before retraining, the planner checks for late records, promotion changes and stockouts.');
+  subject(s,'Demand shock',755,148,441);
+  body(s,'After the first week, we added 1,000 units of demand on each open day.',755,205,438,117,27);
+  subject(s,'Retraining trial',755,345,438);
+  body(s,changeText,755,399,450,145,26);
+  note(s,t.status==='pending_approval'?'The candidate met the test criteria. A reviewer must approve any switch.':
+    'Keep the current model. Investigate late data, promotions and shortages when alerts persist.');
 }
 
 // 15. Decision
 {
-  const proceed=site?.action==='Test at this store';
-  const title=proceed?`A limited pilot at store ${site.store}`:site?`Store ${site.store} needs further review`:'The evidence favors a smaller trial';
-  const s=page(title,
-    `We selected a pilot candidate using the initial 16 weeks. A store had to reduce shortages without increasing expiry or cost. ${site?`The later test covered ${site.cycles} weeks, of which ${site.served} had no lost units.`:'No store met the eligibility rule.'} Validate actual item sales, inventory ages, supplier receipts and costs before expanding the policy. The results depend on simulated product demand and a known promotion calendar.`,
-    'pilot.json, recommendations.csv and the policy rules in src/fmcg/policy.py.',navy);
-  const headline=site?`${group(site.category)} goods\n${number(site.multiplier,1)}× safety stock`:`No store met all\npilot conditions`;
-  text(s,'Pilot policy',headline,70,185,618,183,51,paper,true);
-  const evidence=site?`The store had ${change(site.delta_lost,"unfilled units")}. Simulated cost ${site.delta_cost<0?"fell by":site.delta_cost>0?"rose by":"held steady at"} ${number(site.delta_cost===0?site.cost:Math.abs(site.delta_cost))}. It met all demand in ${site.served} of ${site.cycles} weeks (${pct(site.service)}).`:
-    'No qualifying change reduced shortages while keeping expiry and cost at or below the reference policy.';
-  text(s,'Store results',evidence,74,393,535,152,28,light);
-  text(s,'Next step',proceed?'Pilot conditions':'Before a field trial',714,187,476,57,33,mint,true);
-  text(s,'Pilot checks',proceed?'Test one store first. Track shortages and expiry weekly. Require a cost advantage over the existing policy before expanding.':
-    'Keep the current rule while reviewing delivery delays and expiry. Check the assumptions against actual store records.',714,261,483,210,31,paper);
-  note(s,'The pilot should validate these estimates against actual item sales, delivery times and stock records.',mint);
+  const qualified=site.pilot && site.net>0 && site.less_lost>0 && site.extra_expiry<=0;
+  const title=qualified?`A limited trial at store ${site.store}`:`Store ${site.store} needs a lower setup cost`;
+  const fee=site.invested;
+  const roi=site.roi==null?'No setup investment':`${pct(site.roi,2)} return`;
+  const s=page(!qualified && site.net>=0 ? `A closer look at store ${site.store}` : title,
+    `${site.pilot?'We chose the pilot store':'We chose an example with the highest gross savings'} on the first 16 weeks. In the next eight weeks the store served every unit in ${site.served} of ${site.cycles} weekly product-group cycles. Across both product groups it had ${change(-site.less_lost,'unfilled units')} and ${change(site.extra_expiry,'expired units')}. We assumed a single setup charge of ${number(fee)} and no surcharge for ${site.expedites} faster deliveries. The break-even setup cost equals simulated operating savings. Actual supplier terms, product margins and disposal charges could change the decision.`,
+    'finance.csv and store_evaluation.csv. Eight weeks ending 24 July 2015. Both product groups combined.',navy);
+  text(s,'Pilot return',roi,70,159,621,109,53,paper,true);
+  text(s,'Store results',`The store saved ${number(site.gross,2)} in operating costs over eight weeks. A setup fee of ${number(fee)} left a net ${site.net<0?'loss':'gain'} of ${number(Math.abs(site.net),2)} in simulated currency.`,74,280,555,219,30,light);
+  text(s,'Next step',qualified?'Conditions for a trial':'Before a trial',706,178,493,65,34,mint,true);
+  text(s,'Pilot checks',`The store had ${change(-site.less_lost,'unfilled units')} and ${change(site.extra_expiry,'expired units')}. Confirm actual setup and delivery costs before changing orders.`,706,268,493,258,29,paper);
+  note(s,`Setup and extra delivery fees must total less than ${number(site.gross,2)} for the trial to save money.`,mint);
 }
+
 
 await fs.mkdir(path.dirname(target),{recursive:true});
 await fs.mkdir(scratch,{recursive:true});

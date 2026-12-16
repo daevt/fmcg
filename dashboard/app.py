@@ -4,6 +4,8 @@ from pathlib import Path
 
 import streamlit as st
 
+from dashboard.business import finance, simulator
+from dashboard.display import get
 from dashboard.monitor import monitor
 from dashboard.planning import demand, forecasting, inventory, overview
 
@@ -11,7 +13,7 @@ SECTIONS = {
     "Executive Overview": (
         overview,
         "Weekly replenishment",
-        "Selected policies on the test weeks, compared with a standard safety-stock buffer.",
+        "Store-specific policies on the eight test weeks compared with a 1× safety-stock buffer. Charges exclude setup and express fees.",
     ),
     "Demand Analysis": (
         demand,
@@ -34,6 +36,16 @@ SECTIONS = {
             "stay fixed after selection."
         ),
     ),
+    "Financial Analysis": (
+        finance,
+        "Investment and returns",
+        "Reprice the eight-week comparison. Setup is charged once per changed store.",
+    ),
+    "What-if Simulator": (
+        simulator,
+        "Test an operating decision",
+        "Compare weekly policies or size a single order. Changes apply only in this session.",
+    ),
     "Model Monitoring": (
         monitor,
         "Forecast reliability",
@@ -47,7 +59,9 @@ def main():
         page_title="FMCG | Demand planning", layout="wide", initial_sidebar_state="collapsed"
     )
     st.html(Path(__file__).with_name("theme.css"))
-    st.html("""
+    demo = get("health").get("profile") == "demo"
+    st.html(
+        """
         <div class="brand">
           <svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true">
             <rect width="32" height="32" rx="8" fill="#163852"/>
@@ -55,7 +69,8 @@ def main():
           </svg>
           <b>FMCG</b><span>Demand planning</span><small>Historical simulation</small>
         </div>
-    """)
+    """.replace("Historical simulation", "Synthetic Demo Data" if demo else "Historical simulation")
+    )
     section = st.segmented_control(
         "Workspace",
         list(SECTIONS),
@@ -69,7 +84,12 @@ def main():
     st.caption(description)
     view()
     st.caption(
-        "Rossmann store turnover underlies the scenario. Product units, stock balances and monetary "
+        (
+            "Independent synthetic demo. All data was generated for this demonstration. "
+            if demo
+            else "Rossmann store turnover underlies the research scenario. "
+        )
+        + "Product units, stock balances and monetary "
         "costs are simulated. Cycle service measures the share of weekly cycles with no unmet demand."
     )
 
