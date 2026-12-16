@@ -1,0 +1,47 @@
+name: Demo runtime smoke
+on:
+  push:
+    paths:
+      - 'api/**'
+      - 'dashboard/**'
+      - 'deploy/**'
+      - 'src/fmcg/**'
+      - '.release/bundle.zip'
+      - 'Dockerfile'
+      - 'uv.lock'
+      - '.github/workflows/demo-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build the runtime without business data
+        run: docker build --target runtime -t planning-runtime .
+      - name: Validate and run the synthetic demo when bundled
+        shell: bash
+        run: |
+          set -eu
+          if [ ! -f .release/bundle.zip ]; then
+            echo "Source-only checkout. The runtime built without any precomputed data."
+            exit 0
+          fi
+          python - <<'PY'
+          import json, zipfile
+          with zipfile.ZipFile(".release/bundle.zip") as bundle:
+              profile = json.loads(bundle.read("model_manifest.json")).get("profile")
+              if profile != "demo":
+                  raise SystemExit("Only an explicitly synthetic bundle can be tested in this job")
+          PY
+          docker build -t planning-demo .
+          docker run -d --name planning-check --memory=512m -e PORT=10081 planning-demo
+          trap 'docker logs planning-check && docker rm -f planning-check' EXIT
+          docker cp deploy/smoke.py planning-check:/tmp/smoke.py
+          docker exec planning-check python /tmp/smoke.py http://127.0.0.1:10081 --profile demo
