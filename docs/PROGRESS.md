@@ -10,3 +10,4 @@ Follow `git log --first-parent --oneline codex/ba-main` for accepted changes. Ea
 | codex/04-eda | diagnose seasonality, promotions and variation across stores | Checked locally |
 | codex/05-data-cleaning | reconcile calendar gaps and distinguish censored sales | Checked locally |
 | codex/06-feature-engineering | build point-in-time features and validate expanding windows | Checked locally |
+| codex/07-forecasting | compare weekly forecasts, means, smoothing and the LightGBM grid | Checked locally |
