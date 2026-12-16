@@ -21,7 +21,7 @@ def main():
     print(args.member, owner["role"], flush=True)
     print(owner["work"])
     print("Working branch", owner["branch"])
-    print("Lead branches", ", ".join("codex/" + b for b in owner["lead"]))
+    print("Lead branches", ", ".join("role/" + b for b in owner["lead"]))
     print("Cross-review by", owner["review"])
     print("Report", owner["report"])
     print("Presentation", ", ".join(map(str, owner["slides"])))

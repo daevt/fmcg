@@ -673,7 +673,7 @@ if __name__ == "__main__":
                 code,
                 ", ".join(map(str, r["slides"])),
                 r["review"],
-                r"\texttt{" + r["branch"].removeprefix("codex/") + "}",
+                r"\texttt{" + r["branch"].removeprefix("role/") + "}",
             )
             for code, r in roles.items()
         ],

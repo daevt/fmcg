@@ -1,12 +1,14 @@
 # Các mốc triển khai trên máy
 
-Xem [phân công](TEAM.md), [chuẩn bị môi trường](PLATFORMS.md), [phân tích V2](V2.md) và [đối chiếu bài nộp](SUBMISSION.md). Đọc lịch sử tích hợp bằng `git log --first-parent --oneline --decorate codex/ba-main`. Dùng `git tag --list "ba-v*"` để xác nhận mốc đã gắn trong bản sao đang mở.
+Xem [phân công](TEAM.md), [chuẩn bị môi trường](PLATFORMS.md), [phân tích V2](V2.md) và [đối chiếu bài nộp](SUBMISSION.md). Đọc lịch sử tích hợp bằng `git log --first-parent --oneline --decorate role/ba-main`. Dùng `git tag --list "ba-v*"` để xác nhận mốc đã gắn trong bản sao đang mở.
+
+Các nhánh nghiên cứu được lưu trong [daevt/fmcg](https://github.com/daevt/fmcg/tree/role/ba-main). Tên cũ trong thông điệp commit được giữ nguyên để bảo toàn lịch sử. Nhánh `role/demo` có lịch sử riêng và chỉ chứa ứng dụng mô phỏng.
 
 ## Nền tảng từ 13 nhánh kỹ thuật
 
 Bản `ba-v0.9-local` có notebook 00–17 và 5 màn hình. Lần chạy lại trong thư mục mới cho cùng mã băm của bảng đã làm sạch, đặc trưng, mô hình đã chọn, kết quả dự báo, tồn an toàn, chính sách, đề xuất và tổng hợp giám sát.
 
-| Nhánh sau tiền tố `codex/` | Chủ trì | Đầu ra đã kiểm tra |
+| Nhánh sau tiền tố `role/` | Chủ trì | Đầu ra đã kiểm tra |
 |---|---|---|
 | 01-foundation | TV5 | Môi trường Python 3.12, đường dẫn và kernel riêng |
 | 02-business-data | TV1 | Mẫu 20 cửa hàng, KPI do TV2 xác định |
@@ -24,15 +26,15 @@ Bản `ba-v0.9-local` có notebook 00–17 và 5 màn hình. Lần chạy lại 
 
 ## Nâng cấp V2 theo vai trò
 
-Chạy kiểm thử trước khi tích hợp từng nhánh bằng `--no-ff`. Chạy lại toàn bộ kiểm thử trên `codex/ba-main` trước khi gắn tag. Mốc `local` chỉ ghi nhận kết quả trên máy.
+Chạy kiểm thử trước khi tích hợp từng nhánh bằng `--no-ff`. Chạy lại toàn bộ kiểm thử trên `role/ba-main` trước khi gắn tag. Mốc `local` chỉ ghi nhận kết quả trên máy.
 
 | Thứ tự | Nhánh | Notebook mới | Nội dung nghiệm thu | Tag |
 |---|---|---|---|---|
-| 1 · TV1 | `codex/role-data-engineer` | 18 | Lịch nhận nhãn, giao nhanh, nguồn mô phỏng độc lập | `ba-v1.1-data` |
-| 2 · TV3 | `codex/role-ml-modeling` | 19 | Huấn luyện ứng viên, so sánh cùng mẫu và lưu quyết định | `ba-v1.2-retraining` |
-| 3 · TV4 | `codex/role-ml-evaluation` | 20–21 | Đánh giá hiệu chỉnh khoảng dự báo và tối ưu chính sách từng cửa hàng | `ba-v1.3-optimization` |
-| 4 · TV2 | `codex/role-data-analyst` | 22 | Chi phí, ROI, điểm hòa vốn, mô phỏng đơn hàng và chọn nơi thử | `ba-v1.4-business-analytics` |
-| 5 · TV5 | `codex/role-mlops` | 23 | Giám sát theo ngày, kiểm tra phiên bản và hai gói ứng dụng | `ba-v2.0-local` |
+| 1 · TV1 | `role/data-engineer` | 18 | Lịch nhận nhãn, giao nhanh, nguồn mô phỏng độc lập | `ba-v1.1-data` |
+| 2 · TV3 | `role/ml-modeling` | 19 | Huấn luyện ứng viên, so sánh cùng mẫu và lưu quyết định | `ba-v1.2-retraining` |
+| 3 · TV4 | `role/ml-evaluation` | 20–21 | Đánh giá hiệu chỉnh khoảng dự báo và tối ưu chính sách từng cửa hàng | `ba-v1.3-optimization` |
+| 4 · TV2 | `role/data-analyst` | 22 | Chi phí, ROI, điểm hòa vốn, mô phỏng đơn hàng và chọn nơi thử | `ba-v1.4-business-analytics` |
+| 5 · TV5 | `role/mlops` | 23 | Giám sát theo ngày, kiểm tra phiên bản và hai gói ứng dụng | `ba-v2.0-local` |
 
 ## Minh chứng kiểm thử V2
 

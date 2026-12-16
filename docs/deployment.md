@@ -7,7 +7,7 @@
 | Item | Verified release |
 |---|---|
 | Render | Dat's workspace · fmcg-planning-demo · Singapore · Docker · Free 512 MB |
-| Source | [daevt/fmcg](https://github.com/daevt/fmcg/commit/19005289804a804c1280c28d1366454c08a1cea1) · private · branch `codex/demo` · commit `1900528` |
+| Source | [daevt/fmcg](https://github.com/daevt/fmcg/commit/19005289804a804c1280c28d1366454c08a1cea1) · private · branch `role/demo` · commit `1900528` |
 | Model | `c4bc9439ddc4df10` · demo · stores 9001–9020 |
 | Published ZIP SHA-256 | `acee6b77c6ec63ded0bd6d8c0e0b291ceb1fff72b91d15ea79abb28421088edf` |
 | Controls | Auto-deploy off · readiness `/api/health` · no external database |
@@ -24,7 +24,7 @@ uv run python deploy/smoke.py https://fmcg-planning-demo.onrender.com --profile 
 uv run python tools/check_demo_v2.py
 ```
 
-For a new release, follow the [profile setup](PLATFORMS.md), export to a new directory and compare its manifest with the intended demo. Publish only the reviewed export to the private demo branch. Check the CI run before using Manual Deploy in Render. Verify both the public domain and the interactive views. If a future release fails, redeploy the last verified synthetic commit and repeat the checks. The research worktree and its archive stay local.
+For a new release, follow the [profile setup](PLATFORMS.md), export to a new directory and compare its manifest with the intended demo. Publish only the reviewed export to the private demo branch. Check the CI run before using Manual Deploy in Render. Verify both the public domain and the interactive views. If a future release fails, redeploy the last verified synthetic commit and repeat the checks. The private repository holds the analysis on `role/ba-main`. Keep raw data and the research archive on the local machine. Render tracks only `role/demo`.
 
 ## Choose the profile
 

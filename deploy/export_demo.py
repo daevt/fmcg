@@ -73,12 +73,7 @@ def export(source: Path, target: Path):
         shutil.copyfile(file, dest)
     (target / ".release").mkdir()
     shutil.copyfile(path, target / ".release/bundle.zip")
-    (target / "README.md").write_text(
-        "# FMCG planning demo\\n\\nSynthetic data only. Run docker build -t fmcg-demo . then docker run --rm -p 127.0.0.1:10000:10000 fmcg-demo. Open http://127.0.0.1:10000 for the planner and /api/docs for FastAPI.\\n".replace(
-            "\\n", "\n"
-        ),
-        encoding="utf-8",
-    )
+    shutil.copyfile(ROOT / "deploy/DEMO_README.md", target / "README.md")
     (target / "demo.json").write_text(json.dumps(proof, indent=2) + "\n", encoding="utf-8")
     return proof
 

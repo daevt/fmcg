@@ -6,15 +6,15 @@ TV1–TV5 là mã phân công đề xuất. Nếu tự thực hiện, dùng từ
 
 | Mã | Vai trò | Nhánh làm việc | Notebook | Slide | Kiểm tra chéo |
 |---|---|---|---|---|---|
-| TV1 | Data Engineer | `codex/role-data-engineer` | 02, 03, 06, 13, 18 | 4, 5, 7 | TV4 |
-| TV2 | Data Analyst | `codex/role-data-analyst` | 01, 04, 05, 15, 22 | 1–3, 6, 15 | TV1 |
-| TV3 | ML Engineer — Modeling | `codex/role-ml-modeling` | 07, 09, 10, 19 | 8, 11 | TV4 |
-| TV4 | ML Engineer — Evaluation | `codex/role-ml-evaluation` | 08, 11, 12, 14, 20, 21 | 9, 10, 12 | TV2 |
-| TV5 | MLOps Lead | `codex/role-mlops` | 00, 16, 17, 23 | 13, 14 và demo | TV3 |
+| TV1 | Data Engineer | `role/data-engineer` | 02, 03, 06, 13, 18 | 4, 5, 7 | TV4 |
+| TV2 | Data Analyst | `role/data-analyst` | 01, 04, 05, 15, 22 | 1–3, 6, 15 | TV1 |
+| TV3 | ML Engineer — Modeling | `role/ml-modeling` | 07, 09, 10, 19 | 8, 11 | TV4 |
+| TV4 | ML Engineer — Evaluation | `role/ml-evaluation` | 08, 11, 12, 14, 20, 21 | 9, 10, 12 | TV2 |
+| TV5 | MLOps Lead | `role/mlops` | 00, 16, 17, 23 | 13, 14 và demo | TV3 |
 
 ## 1. Thứ tự thực hiện
 
-- Chuẩn bị [môi trường](PLATFORMS.md) và chạy 00–23 theo thứ tự trên `codex/ba-main` để có đủ đầu vào. Nhánh cũ của một vai trò có thể dừng ở mốc bàn giao trước đó.
+- Chuẩn bị [môi trường](PLATFORMS.md) và chạy 00–23 theo thứ tự trên `role/ba-main` để có đủ đầu vào. Nhánh cũ của một vai trò có thể dừng ở mốc bàn giao trước đó.
 - Phần nâng cấp theo thứ tự TV1 → TV3 → TV4 → TV2 → TV5. TV1 chốt lịch nhận nhãn. TV3 huấn luyện mô hình ứng viên. TV4 đánh giá khoảng dự báo và chốt chính sách. TV2 tính hiệu quả đầu tư. TV5 kiểm tra toàn bộ ứng dụng. Xem [lịch sử kiểm thử](PROGRESS.md) và [hướng dẫn V2](V2.md).
 - Mỗi lần bàn giao cần ghi mã commit, phiên bản dữ liệu hoặc mô hình, kết quả kiểm thử, thay đổi KPI và giới hạn còn lại.
 
@@ -56,8 +56,8 @@ Ví dụ cho TV3 khi thư mục làm việc sạch và nhánh của vai trò đ�
 
 ```powershell
 git status --short --branch
-git switch codex/role-ml-modeling
-git merge --ff-only codex/ba-main
+git switch role/ml-modeling
+git merge --ff-only role/ba-main
 uv sync --frozen
 uv run python tools/check_role.py TV3 --list
 ```
@@ -65,10 +65,10 @@ uv run python tools/check_role.py TV3 --list
 Sau khi sửa, chạy `uv run python tools/check_role.py TV3` và các notebook phụ thuộc. Chỉ commit tệp thuộc phần việc vừa kiểm tra. Sau khi duyệt thay đổi, người tích hợp thực hiện các lệnh sau.
 
 ```powershell
-git switch codex/ba-main
-git merge --no-ff codex/role-ml-modeling
+git switch role/ba-main
+git merge --no-ff role/ml-modeling
 uv run pytest -q
 git status --short --branch
 ```
 
-Đối chiếu [checklist nộp bài](SUBMISSION.md) trước khi đánh dấu bản phát hành. Lưu lịch sử nghiên cứu ở máy. Kho riêng tư `daevt/fmcg` chỉ dành cho ứng dụng demo với dữ liệu mô phỏng độc lập.
+Đối chiếu [checklist nộp bài](SUBMISSION.md) trước khi đánh dấu bản phát hành. Kho riêng tư `daevt/fmcg` chứa nhánh tích hợp `role/ba-main`, 5 nhánh theo vai trò và 13 mốc kỹ thuật. Render chạy từ `role/demo` với dữ liệu mô phỏng độc lập. Không merge lịch sử nghiên cứu vào nhánh demo.

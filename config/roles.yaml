@@ -1,7 +1,7 @@
 # Work ownership proposals. The identifiers do not attribute past commits to students.
 TV1:
   role: Data Engineer
-  branch: codex/role-data-engineer
+  branch: role/data-engineer
   lead: [02-business-data, 03-synthetic-data, 05-data-cleaning]
   notebooks: [2, 3, 6, 13, 18]
   tests: [collection, simulation, cleaning, inventory, replay_data]
@@ -11,7 +11,7 @@ TV1:
   work: "Simulate supply and demand, document fields, clean the data and reconcile the stock ledger."
 TV2:
   role: Data Analyst
-  branch: codex/role-data-analyst
+  branch: role/data-analyst
   lead: [04-eda, 09-inventory-optimization, 13-report-release]
   notebooks: [1, 4, 5, 15, 22]
   tests: [eda, inventory, finance]
@@ -21,7 +21,7 @@ TV2:
   work: "Define KPIs, decompose seasonality, explain charts and compare store-level costs, shortages and waste."
 TV3:
   role: ML Engineer — Modeling
-  branch: codex/role-ml-modeling
+  branch: role/ml-modeling
   lead: [06-feature-engineering, 07-forecasting]
   notebooks: [7, 9, 10, 19]
   tests: [features, selection, retrain]
@@ -31,7 +31,7 @@ TV3:
   work: "Design features, train and tune forecasts, and convert predictions into orders."
 TV4:
   role: ML Engineer — Evaluation
-  branch: codex/role-ml-evaluation
+  branch: role/ml-evaluation
   lead: [08-model-evaluation]
   notebooks: [8, 11, 12, 14, 20, 21]
   tests: [features, evaluation, inventory, recalibration, store_policy]
@@ -41,7 +41,7 @@ TV4:
   work: "Design backtests, measure errors, calibrate prediction intervals and evaluate inventory rules."
 TV5:
   role: MLOps Lead
-  branch: codex/role-mlops
+  branch: role/mlops
   lead: [01-foundation, 10-api, 11-dashboard, 12-monitoring-deployment]
   notebooks: [0, 16, 17, 23]
   tests: [foundation, api, dashboard, deployment, monitoring]

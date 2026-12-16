@@ -19,7 +19,7 @@ The latest matched date and pending count distinguish a late label from a low er
 
 Track demand MAE, RMSE, bias, MAPE and open-day prediction coverage over 14 calendar days. Require seven matched labels. MAPE counts positive demand only. Demand minus forecast defines bias. Also compare the forecast with actual sales under the simulated stock constraints. Low sales on stockout days can hide true demand.
 
-Review a series when MAE stays above the higher of ten units and 1.25 times calibration MAE for two consecutive target dates. Count the first alert day of each streak as one episode. Missing dates break the streak. The stress scenario adds 1,000 units to modeled demand on open days starting on day eight. This diagnostic leaves actual sales and the inventory path fixed. Notebook 17 also computes lagged-demand PSI from training quantile bins and the latest 28 forecast origins.
+Review a series when MAE stays above the higher of ten units and 1.25 times calibration MAE for two consecutive target dates. Count the first alert day of each streak as one episode. Missing dates break the streak. The stress scenario adds 1,000 units to modeled demand on open days starting on day eight of the shared target calendar (6 June 2015). The seven-day horizon starts on 5 June, so the stress begins on its second replay day. This diagnostic leaves actual sales and the inventory path fixed. Notebook 17 also computes lagged-demand PSI from training quantile bins and the latest 28 forecast origins.
 
 ## Response
 

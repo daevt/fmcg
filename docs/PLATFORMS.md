@@ -1,6 +1,6 @@
 # Nền tảng cần chuẩn bị
 
-Chỉ cần một máy để chạy lần lượt 5 vai trò. Mở worktree BA và chọn `codex/ba-main` để chạy bản tích hợp. Xem [phân công](TEAM.md) khi sửa theo từng vai trò.
+Chỉ cần một máy để chạy lần lượt 5 vai trò. Mở worktree BA và chọn `role/ba-main` để chạy bản tích hợp. Xem [phân công](TEAM.md) khi sửa theo từng vai trò.
 
 | Ai | Công cụ và quyền truy cập | Kiểm tra |
 |---|---|---|
@@ -53,7 +53,7 @@ uv run python deploy/prepare.py --demo
 uv run python tools/demo.py --check --demo
 ```
 
-Khi triển khai, dùng `uv run python -m deploy.export_demo .release/demo-export` với tên thư mục đích chưa tồn tại. TV5 cần quyền truy cập kho riêng tư `daevt/fmcg` và Render trong Dat's workspace. Chỉ dùng nội dung thư mục xuất cho kho demo. Xem [triển khai](deployment.md) để kiểm tra Docker, đường dẫn bên ngoài và khả năng truy cập từ trình duyệt chưa đăng nhập.
+Khi triển khai, dùng `uv run python -m deploy.export_demo .release/demo-export` với tên thư mục đích chưa tồn tại. TV5 cần quyền truy cập kho riêng tư `daevt/fmcg` và Render trong Dat's workspace. Chỉ dùng nội dung thư mục xuất cho nhánh `role/demo`. Lưu nghiên cứu trên nhánh `role/ba-main` trong cùng kho riêng tư. Xem [triển khai](deployment.md) để kiểm tra Docker, đường dẫn bên ngoài và khả năng truy cập từ trình duyệt chưa đăng nhập.
 
 ## 4. Trước buổi trình bày
 

@@ -12,7 +12,7 @@ This is an independent reference implementation prepared with AI assistance. The
 
 ## Start on this computer
 
-Open the independent worktree on `codex/ba-main` in VS Code. In PowerShell, from the root of that worktree, run the following command after a complete local run.
+Clone with `git clone --branch role/ba-main https://github.com/daevt/fmcg.git` or open the independent worktree on `role/ba-main` in VS Code. In PowerShell, from the root of that worktree, run the following command after a complete local run.
 
 ```powershell
 .venv\Scripts\python.exe tools/demo.py
@@ -56,7 +56,7 @@ The weekly policy experiment runs 16 selection weeks and eight test weeks. It co
 
 ## Work by role
 
-Use `uv run python tools/check_role.py TV1 --list` to see one person's notebooks, presentation parts and reviewer. Omit `--list` for role-specific tests. The five local role branches were integrated in dependency order. Before starting a new change, update the relevant role branch from the accepted main release. Review changes and merge with `--no-ff` into `codex/ba-main`. The numbered feature branches preserve their tested milestones. The original `master` belongs to the separate reference history.
+Use `uv run python tools/check_role.py TV1 --list` to see one person's notebooks, presentation parts and reviewer. Omit `--list` for role-specific tests. The five local role branches were integrated in dependency order. Before starting a new change, update the relevant role branch from the accepted main release. Review changes and merge with `--no-ff` into `role/ba-main`. The numbered feature branches preserve their tested milestones. The original `master` belongs to the separate reference history.
 
 ## Rebuild the deliverables
 
@@ -64,4 +64,4 @@ Run `uv run python reports/generate_results.py` after notebook 23 and compile wi
 
 ## Deployment status
 
-The independent demo runs on Render from the private `daevt/fmcg` repository. The research history remains local. Follow [deployment instructions](docs/deployment.md) for the private release bundle, Docker, Nginx and Render. Do not publish raw Kaggle files, credentials, notebook outputs or the private release archive.
+The private [daevt/fmcg](https://github.com/daevt/fmcg) repository contains the research history on `role/ba-main` and a separate [role/demo](https://github.com/daevt/fmcg/tree/role/demo) branch for Render. Follow [deployment instructions](docs/deployment.md) for the private release bundle, Docker, Nginx and Render. Do not publish raw Kaggle files, credentials, notebook outputs or the private release archive.

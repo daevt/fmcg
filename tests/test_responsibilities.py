@@ -14,6 +14,7 @@ def test_assignment_coverage():
     assert len(mapping) == 5
     assert len({m["branch"] for m in mapping.values()}) == 5
     for code, m in mapping.items():
+        assert m["branch"].startswith("role/") and not m["branch"].startswith("role/role-")
         assert m["review"] in mapping and m["review"] != code
         assert all((ROOT / "tests" / f"test_{t}.py").is_file() for t in m["tests"])
     for key, expected in [("notebooks", range(24)), ("slides", range(1, 16))]:
