@@ -63,3 +63,9 @@ The ledger consumes first-expiring lots first. Receive deliveries and discard ex
 Inserted dates have no measured turnover, allocated amount or observed category mix. The cleaned ledger uses only information available by the affected date for its placeholders. Exclude imputed targets from forecast errors and cycles with unavailable demand from policy scoring. Distinguish a store closure from an open store reporting zero sales due to exhausted stock.
 
 The source contains no observed item counts, local weather, inventory or supplier records. Price reductions mechanically increase estimated quantity at fixed turnover. Promotion gaps, region comparisons and temperature patterns describe this scenario and do not identify causal effects.
+
+## Public demo and replay calendar
+
+The independent seed 20261216 generates stores 9001–9020 with 4 store types, weekday effects, annual seasonality, closures and a four-week promotion schedule. It needs no Rossmann files. Collection verifies both generated input hashes. The release profile identifies the data source.
+
+The immutable forecast key consists of model version, store, category, origin and horizon. Labels have a target date and an available_at date. Arrival counts are cumulative by cutoff, with a second scenario that delays publication by two calendar days. The express scenario advances only new short-life orders by one day, subject to a one-day minimum. Prices and quantities remain simulated.

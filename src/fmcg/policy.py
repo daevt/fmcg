@@ -89,7 +89,7 @@ def optimize():
     ledger = pd.read_parquet(OUT / "inventory_ledger.parquet")
     meta = json.loads((OUT / "model_manifest.json").read_text())
     champ = meta["champion"]
-    grid = ledger[ledger.scenario.ne("control")]
+    grid = ledger[ledger.scenario.isin(["base", "delay", "penalty"])]
     keys = BY + ["category"]
     # Lock choices and site on the first window before scoring the later one.
     selection = grid[grid.phase.eq("selection")]

@@ -179,8 +179,12 @@ def release(settings, bands, stock, points):
     version = fingerprint.hexdigest()[:16]
     pack["version"] = version
     joblib.dump(pack, folder / "model.joblib", compress=3)
+    source = OUT / "source_manifest.json"
     manifest = {
         **settings,
+        "profile": json.loads(source.read_text()).get("profile", "research")
+        if source.exists()
+        else "research",
         "version": version,
         "training_end": str(TEST_START.date()),
         "first_origin": str(TEST_ISSUES.min().date()),
