@@ -1,0 +1,11 @@
+seed: 42
+stores: 20
+horizon: 14
+review: 7
+service_target: 0.95
+train_end: '2014-10-17'
+selection_end: '2014-12-12'
+calibration_end: '2015-02-06'
+policy_end: '2015-05-29'
+test_end: '2015-07-24'
+tail_end: '2015-07-31'

@@ -1,0 +1,7 @@
+# Local milestones
+
+Follow `git log --first-parent --oneline codex/ba-main` for accepted changes. Each record below is completed only after the branch checks have run. Notebook outputs remain local. Hosting and remote publication are separate.
+
+| Branch | Evidence | State |
+|---|---|---|
+| codex/01-foundation | configure Python 3.12, independent data paths and isolated notebook execution | Checked locally |
