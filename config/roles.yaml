@@ -23,8 +23,8 @@ TV3:
   role: ML Engineer — Modeling
   branch: codex/role-ml-modeling
   lead: [06-feature-engineering, 07-forecasting]
-  notebooks: [7, 9, 10]
-  tests: [features, selection]
+  notebooks: [7, 9, 10, 19]
+  tests: [features, selection, retrain]
   slides: [8, 11]
   review: TV4
   report: "Sections 4.2, 5.1 and 6.1"
