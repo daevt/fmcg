@@ -1,0 +1,19 @@
+"""Run all screens against a real loopback API without requiring browser automation."""
+
+from pathlib import Path
+
+from streamlit.testing.v1 import AppTest
+
+app = AppTest.from_file(
+    str(Path(__file__).resolve().parents[1] / "dashboard/app.py"), default_timeout=60
+).run()
+for view in [
+    "Executive Overview",
+    "Demand Analysis",
+    "Demand Forecasting",
+    "Inventory Optimization",
+    "Model Monitoring",
+]:
+    app.segmented_control(key="navigation").set_value(view).run()
+    assert not app.exception and not app.warning and app.metric, (view, app.exception, app.warning)
+    print(view, app.metric[0].label, app.metric[0].value)
