@@ -1,0 +1,125 @@
+\newcommand{\BARoleWork}{TV1 & Data Engineer & Simulate supply and demand, document fields, clean the data and reconcile the stock ledger. & 02, 03, 06, 13 \\
+TV2 & Data Analyst & Define KPIs, decompose seasonality, explain charts and compare store-level costs, shortages and waste. & 01, 04, 05, 15 \\
+TV3 & ML Engineer\newline Modeling & Design features, train and tune forecasts, and convert predictions into orders. & 07, 09, 10 \\
+TV4 & ML Engineer\newline Evaluation & Design backtests, measure errors, calibrate prediction intervals and evaluate inventory rules. & 08, 11, 12, 14 \\
+TV5 & MLOps Lead & Test the API and dashboard, manage deployment, monitor drift and plan rollback. & 00, 16, 17 \\}
+\newcommand{\BARoleTalk}{TV1 & 4, 5, 7 & TV4 & \texttt{role-data-engineer} \\
+TV2 & 1, 2, 3, 6, 15 & TV1 & \texttt{role-data-analyst} \\
+TV3 & 8, 11 & TV4 & \texttt{role-ml-modeling} \\
+TV4 & 9, 10, 12 & TV2 & \texttt{role-ml-evaluation} \\
+TV5 & 13, 14 & TV3 & \texttt{role-mlops} \\}
+\newcommand{\BARawRows}{1,017,209}
+\newcommand{\BAStores}{1,115}
+\newcommand{\BAStoreDays}{18,840}
+\newcommand{\BAPanelSize}{37,680}
+\newcommand{\BAExtraPromo}{495}
+\newcommand{\BADevRows}{26,200}
+\newcommand{\BAPromoGroups}{240}
+\newcommand{\BAPeaks}{389}
+\newcommand{\BAPromoPeaks}{254}
+\newcommand{\BATroughs}{35}
+\newcommand{\BAClosures}{3,242}
+\newcommand{\BAStockouts}{3,524}
+\newcommand{\BACensored}{1,193}
+\newcommand{\BAWarmRows}{1,080}
+\newcommand{\BABefore}{37,680}
+\newcommand{\BADuplicates}{0}
+\newcommand{\BAInserted}{0}
+\newcommand{\BAUnknown}{0}
+\newcommand{\BAClosedFix}{0}
+\newcommand{\BARoundError}{3.9972}
+\newcommand{\BAPromoGap}{225.3}
+\newcommand{\BASeries}{93, long life}
+\newcommand{\BAAcfWeek}{0.472}
+\newcommand{\BAAcfTwo}{0.725}
+\newcommand{\BAStats}{Long life & 11,479 & 684.3 & 647 & 447 & 887 & 0.44 \\
+Short life & 11,479 & 671.9 & 609 & 401 & 845 & 0.52 \\}
+\newcommand{\BASegments}{A & 22 & 3 & 0 & 25 \\
+B & 3 & 7 & 0 & 10 \\
+C & 0 & 5 & 0 & 5 \\}
+\newcommand{\BALargest}{Store 733, long life}
+\newcommand{\BAShare}{6.7\%}
+\newcommand{\BAExampleDate}{store 93 on 07 January 2013}
+\newcommand{\BAExampleSales}{9,394}
+\newcommand{\BAAllocation}{Long life & 63.5\% & 5,967.87 & 7.009 & 851 \\
+Short life & 36.5\% & 3,426.13 & 3.840 & 892 \\}
+\newcommand{\BALeadCap}{8}
+\newcommand{\BAFoldRows}{2014-10-17 & 38,076 & 2014-10-17 & 560 \\
+2014-10-31 & 39,064 & 2014-10-31 & 560 \\
+2014-11-14 & 39,486 & 2014-11-14 & 560 \\
+2014-11-28 & 40,612 & 2014-11-28 & 560 \\}
+\newcommand{\BAFeatureSize}{508,200}
+\newcommand{\BAWinner}{LightGBM}
+\newcommand{\BARelease}{7f65e2def34a046b}
+\newcommand{\BAParams}{a learning rate of 0.07, 31 leaves, a minimum of 50 observations per leaf and 300 rounds}
+\newcommand{\BAPromoMAE}{75.0}
+\newcommand{\BANormalMAE}{43.6}
+\newcommand{\BAModels}{LightGBM & 61.10 & 94.22 & 9.65 & -9.78 \\
+28-day mean & 147.29 & 196.16 & 25.27 & 32.65 \\
+Damped Holt--Winters & 151.09 & 202.47 & 25.70 & 28.91 \\
+Holt--Winters & 154.66 & 207.62 & 26.42 & 27.67 \\
+Weekly repetition & 159.54 & 221.48 & 25.96 & 46.34 \\
+7-day mean & 166.08 & 217.81 & 28.16 & 47.52 \\}
+\newcommand{\BABenchmark}{Weekly repetition}
+\newcommand{\BABestMae}{50.91}
+\newcommand{\BARefMae}{158.28}
+\newcommand{\BAMaeGain}{67.8\%}
+\newcommand{\BACoverage}{97.4\%}
+\newcommand{\BAForecastN}{28,000}
+\newcommand{\BAMapeN}{25,092}
+\newcommand{\BAOpenN}{25,092}
+\newcommand{\BAWidth}{407.9}
+\newcommand{\BATest}{LightGBM & 50.91 & 74.96 & 8.18 & 7.91 & 13.38 \\
+Weekly repetition & 158.28 & 241.35 & 26.57 & 24.60 & -11.63 \\}
+\newcommand{\BAProxyGap}{+24.10}
+\newcommand{\BAProxy}{Demand & 50.91 & 74.96 & 13.38 \\
+Sales & 75.01 & 125.05 & 44.11 \\}
+\newcommand{\BAImportant}{mean\_28}
+\newcommand{\BADamage}{154.3}
+\newcommand{\BAHardest}{3}
+\newcommand{\BAHardestMae}{54.2}
+\newcommand{\BAService}{95.6\%}
+\newcommand{\BASatisfied}{306}
+\newcommand{\BACycles}{320}
+\newcommand{\BABaseService}{90.9\%}
+\newcommand{\BABaseCost}{144,552}
+\newcommand{\BASelectedCost}{154,503}
+\newcommand{\BACostDelta}{+9,951}
+\newcommand{\BAImpactDetail}{5,934 fewer unfilled units and 2,720 more expired items}
+\newcommand{\BAImpactSentence}{The selected rules led to 5,934 fewer unfilled units and 2,720 more expired items.}
+\newcommand{\BAFill}{99.8\%}
+\newcommand{\BADecisions}{Long life & LightGBM & 1 & 95.3\% & 137,325 & Yes \\
+Short life & LightGBM & 2 & 93.4\% & 172,020 & No \\}
+\newcommand{\BATestPolicies}{Long life & Reference & 151/160 & 99.7\% & 1,950 & 0 & 68,567 \\
+Long life & Selected & 151/160 & 99.7\% & 1,950 & 0 & 68,567 \\
+Short life & Reference & 140/160 & 99.1\% & 6,852 & 2,422 & 75,985 \\
+Short life & Selected & 155/160 & 99.9\% & 918 & 5,142 & 85,936 \\}
+\newcommand{\BACosts}{Long life & 64,667 & 3,900 & 0 & 68,567 \\
+Short life & 63,048 & 1,836 & 21,053 & 85,936 \\}
+\newcommand{\BAScenarios}{Reference & 8,802 & 90.9\% & 144,552 \\
+Extra day & 11,442 & 91.6\% & 149,103 \\
+Double charge & 8,802 & 90.9\% & 162,156 \\}
+\newcommand{\BAControl}{LightGBM & 8,802 & 2,422 & 90.9\% & 144,552 \\
+Weekly repetition & 164,679 & 58,696 & 44.4\% & 695,271 \\}
+\newcommand{\BAPriority}{423}
+\newcommand{\BATopLost}{990}
+\newcommand{\BATopShare}{34.5\%}
+\newcommand{\BASites}{423 & Long life & 75.0\% & 739 & 0 & +0 \\
+769 & Long life & 75.0\% & 366 & 0 & +0 \\
+872 & Long life & 87.5\% & 350 & 0 & +0 \\
+229 & Short life & 87.5\% & 326 & 154 & -538 \\
+423 & Short life & 87.5\% & 251 & 0 & -2,279 \\}
+\newcommand{\BARecommendation}{Store 733 qualified for a trial with a reserve multiplier of 2 for short-life goods. Over the eight later weeks, missed demand changed from 653 to 48 units. Simulated cost moved from 6,672 to 6,007. Neither policy recorded any expiry. Both policies avoided shortages in 7 of 8 weeks.}
+\newcommand{\BAGoalNote}{The overall rate hides a difference. Long-life goods reached 94.4\% and short-life goods reached 96.9\%.}
+\newcommand{\BAExpiryCase}{Among the 20 short-life series, unmet demand fell in 12 stores, but cost rose in 14. Store 872 alone discarded 1,183 more units while avoiding only 71 missed units. Its simulated cost increased by 5,654.}
+\newcommand{\BAPilotAction}{A small controlled trial is warranted at the selected site.}
+\newcommand{\BAOrderStore}{93}
+\newcommand{\BAOrderLead}{4}
+\newcommand{\BAOrderPeriod}{11}
+\newcommand{\BAOrderExpected}{4,249}
+\newcommand{\BAOrderReserve}{662}
+\newcommand{\BAOrderQty}{3,420}
+\newcommand{\BAOrderNext}{2,220}
+\newcommand{\BAOrderLimit}{Neither limit reduces the initial order.}
+\newcommand{\BAMonitoring}{Normal & 28,000 & 1,666 & 206 \\
+Shock & 28,000 & 24,050 & 560 \\}

@@ -1,21 +1,60 @@
 # FMCG demand planning
 
-A weekly replenishment study using store turnover and a simulated supply chain.
-Independent reference implementation with AI assistance. The assignment requires
-team-authored code. Keep this distinction explicit in any submission.
+How much should a store order each week when additional stock could prevent a shortage or expire? This local Business Analytics project models two categories at 20 Rossmann stores. It includes 18 notebooks, a fitted forecasting API, five Streamlit views, matched inventory experiments and monitoring.
 
-## Getting started
+**[Phân công 5 vai trò](docs/TEAM.md)** · [Nền tảng cần chuẩn bị](docs/PLATFORMS.md) · [Branch history](docs/PROGRESS.md) · [Submission checklist](docs/SUBMISSION.md) · [Report](reports/FMCG.pdf) · [Slides](reports/FMCG.pptx) · [Demo script](docs/DEMO.md)
 
-Use Python 3.12, uv and a Jupyter kernel in the project environment. Run
-`uv sync --frozen`. Place the two Rossmann CSVs under `data/raw`, set the
-environment variable `FMCG_RAW`, or use a private `local.yaml` with a `raw`
-key pointing at the input directory. Use only data you are entitled to access.
+This is an independent reference implementation prepared with AI assistance. The course brief requires team-authored submission code. The five role codes describe a proposed division of work. They do not attribute past commits to students.
 
-Run `uv run python tools/run_notebooks.py` for sequential execution, or append
-two notebook numbers to limit the run. Every notebook starts in a fresh kernel.
-Executed copies and figures remain under `artifacts/`. Run
-`uv run pytest -q` for automated checks. See [progress](docs/PROGRESS.md).
+## Start on this computer
 
-Each feature branch starts at the latest tested merge on `codex/ba-main`.
-Review the named changes, run the affected notebooks, and merge with
-`--no-ff` only after the checks pass. Never commit raw inputs or private outputs.
+Open the independent worktree on `codex/ba-main` in VS Code. In PowerShell, from the root of that worktree, run the following command after a complete local run.
+
+```powershell
+.venv\Scripts\python.exe tools/demo.py
+```
+
+The process starts [Streamlit](http://127.0.0.1:8501) and [FastAPI docs](http://127.0.0.1:8000/api/docs) on loopback. Use Ctrl+C to stop both. Choose different ports with `--api 18049 --ui 18549` if needed. Run with `--check` to exercise the HTTP endpoints and all five views, then stop automatically.
+
+## Rebuild from source
+
+Prepare Git, [uv](https://docs.astral.sh/uv/), Python 3.12 and VS Code with Python and Jupyter extensions. Obtain [Rossmann Store Sales](https://www.kaggle.com/competitions/rossmann-store-sales/data) under the competition terms. Place `train.csv` and `store.csv` under `data/raw`. Alternatively set `FMCG_RAW` or add a private `local.yaml` with a `raw` key and an absolute input directory. The current machine uses the original checkout's input files read-only.
+
+```powershell
+$env:UV_CACHE_DIR = Join-Path (Get-Location) '.cache/uv'
+uv sync --frozen
+$env:PYTEST_DEBUG_TEMPROOT = Join-Path (Get-Location) '.cache'
+uv run python tools/run_notebooks.py 0 17
+uv run pytest -q
+uv run ruff check .
+uv run python deploy/prepare.py
+uv run python tools/demo.py --check --bundle
+```
+
+The pure test suite uses synthetic fixtures. The full pipeline uses the local Kaggle files. Notebook 11 refits on 24 Fridays and can take several minutes. Each notebook gets a fresh kernel. Use the project kernel in VS Code for interactive work. The original notebook files are clean, with executed copies kept locally under `artifacts/executed/`. To rebuild into a separate output folder, set `FMCG_ARTIFACTS` to an absolute directory before starting.
+
+| Notebooks | Work | Main outputs under artifacts |
+|---|---|---|
+| 00–03 | Environment, KPI definitions, source audit, generation | source_manifest.json, generated_panel.parquet |
+| 04–06 | EDA, seasonality, [cleaning](docs/cleaning-decisions.md) | figures, cleaning.json, cleaned_panel.parquet |
+| 07–08 | Features and chronological splits | features.parquet, splits.json |
+| 09–10 | Baselines and 16 LightGBM settings | validation_metrics.csv, selection.json |
+| 11–12 | Forecast evaluation and calibration | test_metrics.csv, best_model, safety_stock.csv |
+| 13–15 | Stock ledger, policy selection, business decision | policies.csv, recommendations.csv, pilot.json |
+| 16–17 | [API](docs/api.md) checks and [monitoring](docs/monitoring.md) | monitoring_summary.json, versioned issued and actual data |
+
+## Read the results
+
+The weekly policy experiment runs 16 selection weeks and eight test weeks. It compares 30 forecast, buffer and supply scenarios plus one common-buffer control. Each period uses a matched starting ledger after 13 reference weeks. The [interactive planner](docs/dashboard.md) instead uses the frozen model and a 1× reserve at a single historical decision date. The modeled scenarios are illustrative. Category sales, shortage costs and stock records are synthetic. See the [data dictionary](docs/data-dictionary.md).
+
+## Work by role
+
+Use `uv run python tools/check_role.py TV1 --list` to see one person's notebooks, presentation parts and reviewer. Omit `--list` for role-specific tests. TV1 through TV5 each have a local branch based on the same accepted release. Start new work on the appropriate role branch. Review changes and merge with `--no-ff` into `codex/ba-main`. The numbered feature branches preserve their tested milestones. The original `master` belongs to the separate reference history.
+
+## Rebuild the deliverables
+
+Run `uv run python reports/generate_results.py` after notebook 17 and compile with `tectonic reports/FMCG.tex`. The tracked TeX, result macros and report figures also allow recompilation without rerunning the notebooks. The slide builder requires Node.js and the bundled `@oai/artifact-tool` module. Set `RUNTIME_NODE_MODULES` to the containing node_modules directory and run `node reports/build_slides.mjs - artifacts/rebuilt.pptx`. See the source header for optional validation helpers.
+
+## Deployment status
+
+The release is local. No public endpoint, remote GitHub repository or completed cloud test is implied. Follow [deployment instructions](docs/deployment.md) for the private release bundle, Docker, Nginx and Render. Do not publish raw Kaggle files, credentials, notebook outputs or the private release archive.

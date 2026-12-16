@@ -1,0 +1,452 @@
+\documentclass[11pt,a4paper,oneside]{report}
+\usepackage[left=27mm,right=25mm,top=27mm,bottom=26mm,headheight=15pt]{geometry}
+\usepackage{graphicx,amsmath,booktabs,xcolor,fancyhdr,titlesec}
+\definecolor{Navy}{HTML}{15364F}
+\definecolor{Teal}{HTML}{006E68}
+\usepackage[colorlinks=true,linkcolor=Navy,urlcolor=Teal,pdftitle={Weekly replenishment for fast-moving goods}]{hyperref}
+\input{results}
+\graphicspath{{figures/}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{.66em}
+\renewcommand{\baselinestretch}{1.10}
+\renewcommand{\arraystretch}{1.24}
+\setcounter{tocdepth}{1}
+\titleformat{\chapter}[display]{\bfseries\color{Navy}\LARGE}{\large\color{Teal}Chapter \thechapter}{8pt}{}
+\titlespacing*{\chapter}{0pt}{6pt}{19pt}
+\titleformat{\section}{\color{Navy}\Large\bfseries}{\thesection}{0.7em}{}
+\titlespacing*{\section}{0pt}{13pt}{4pt}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small Business Analytics}\fancyhead[R]{\small FMCG replenishment}
+\fancyfoot[C]{\thepage}
+\newcommand{\evidence}[2]{\begin{figure}[!ht]\centering\includegraphics[width=\linewidth,height=.43\textheight,keepaspectratio]{#1}\caption{#2}\end{figure}}
+\newcommand{\tbl}[4]{\begin{table}[!ht]\caption{#1}\vspace{4pt}\centering\small\setlength{\tabcolsep}{5pt}\begin{tabular}{#2}\toprule #3\\\midrule #4\bottomrule\end{tabular}\end{table}}
+\newcommand{\decision}[1]{\par\smallskip{\large\bfseries\color{Teal}#1}\par\smallskip}
+\raggedbottom
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\centering
+\vspace*{1cm}
+{\large\bfseries HANOI UNIVERSITY OF SCIENCE AND TECHNOLOGY\par}
+{\large School of Information and Communication Technology\par}
+\vspace{2.2cm}\hrule\vspace{1cm}
+{\Large\bfseries Final Report\par}
+\vspace{1cm}
+{\huge\bfseries\color{Navy} Weekly replenishment for\\[6pt] fast-moving consumer goods\par}
+\vspace{.6cm}
+{\Large Demand forecasting and inventory decisions\\[4pt] across twenty stores\par}
+\vspace{1cm}\hrule
+\vspace{1.7cm}
+{\large Business Analytics\par}
+{\large Retail demand planning\par}
+\vfill
+{\large\itshape How much should a store order when an extra unit\\ may prevent a shortage or expire on the shelf?\par}
+\vfill
+{\small Rossmann Store Sales \quad / \quad Simulated inventory study\par}
+\end{titlepage}
+\pagenumbering{roman}
+\hypersetup{pageanchor=true}
+\begingroup\setlength{\parskip}{0pt}\renewcommand{\baselinestretch}{0.96}\fontsize{10}{11.2}\selectfont\tableofcontents\endgroup
+\clearpage
+\begingroup\small\setlength{\parskip}{0pt}\listoffigures\listoftables\endgroup
+\clearpage
+\pagenumbering{arabic}
+\chapter*{Executive summary}
+\addcontentsline{toc}{chapter}{Executive summary}
+\decision{\BAPilotAction}
+A planner orders each product group once every seven days. The target is to avoid shortages throughout 95\% of complete review cycles. We compare reserve quantities across 20 stores and two groups with different shelf lives.
+
+\section*{What the forecasts changed}
+On later dates, \BAWinner{} produced an average absolute error of \BABestMae{} units, compared with \BARefMae{} for \BABenchmark{}. This represents a \BAMaeGain{} reduction. The nominal 90\% daily prediction bands covered \BACoverage{} of open-day outcomes. The width of these bands and the reserve for a full delivery period answer different planning questions.
+
+\section*{What the orders changed}
+With the selected rules, \BASatisfied{} of \BACycles{} store-category weeks had no missed units. Service was \BAService{}, compared with \BABaseService{} under the reference rule. The selected orders filled \BAFill{} of all units requested. A week with one missed item still counts as a service failure.
+
+Total simulated cost moved from \BABaseCost{} to \BASelectedCost{}. \BAImpactSentence{} \BAGoalNote
+
+\section*{Where to act}
+\BARecommendation
+
+\textit{Scope.} Rossmann records store turnover. The unit demand, deliveries, stock, expiry and cost figures in this study come from a simulation. The estimates describe historical scenarios. A real pilot needs product-level records and verified costs.
+
+\chapter{The weekly order decision}
+\section{What must a store manager decide?}
+Consider a fresh-food planner whose supplier takes several days to deliver. The store can lose sales before an order arrives. If the manager responds by ordering a larger batch, extra units may expire well before the next demand peak. A durable product can tolerate more carryover. Both groups compete for money tied up in stock.
+
+A planning review uses demand through the last completed day. The system estimates the next fourteen days and chooses a quantity that covers the supplier delay plus the next seven days. Receipts, expiry and committed stock change how much of the target the store already has.
+
+\section{Questions that guide the analysis}
+\textbf{Demand.} Which weekday patterns, promotions and unusual trading days are associated with high unit demand? These patterns inform the comparison forecast and calendar inputs.
+
+\textbf{Forecast risk.} Which method predicts later demand most accurately? How much does a model trained on fulfilled sales miss when shelves have been empty?
+
+\textbf{Inventory.} Would a larger reserve prevent enough shortages to justify additional holding and expiry costs? The test compares identical initial stocks and delivery conditions.
+
+\textbf{Implementation.} Can a planner reproduce an order and identify when model performance falls outside its historical range?
+
+\clearpage
+\section{How to judge success}
+\decision{Count unsuccessful weeks and missed units separately.}
+Suppose a store receives demands of 100 units in each of two weeks. It supplies 99 in one and 100 in the other. Its fill rate is 99.5\%, yet its cycle service is 50\%. The first measure weighs volume. The second describes how reliably the store completes a review cycle without disappointing any demand.
+
+\tbl{Decision measures and their denominators}{lp{9cm}}{Measure & Definition}{
+Open-day stockout rate & Open store-category days with at least one missed unit divided by open days.\\
+Cycle service & Complete weekly cycles with no unfilled demand divided by all eligible cycles.\\
+Fill rate & Total units sold divided by total units demanded.\\
+Forecast bias & Mean demand minus predicted units. Positive values indicate underforecasting.\\
+Total cost & Daily holding charge, missed-unit penalty and expiry write-off added over the same dates.\\}
+
+The planner seeks the least costly policy meeting the service goal. When every candidate misses the target, the ranking prioritizes service, then cost. The target is a planning assumption. It does not imply that holding a 95th-percentile reserve guarantees 95\% service.
+
+\section{Who can use the result?}
+A replenishment planner can compare alternatives before committing funds. A store manager can check whether supply timing makes the proposed reserve useful. A category manager should review write-offs alongside service before authorizing any trial.
+
+\chapter{Data and supply assumptions}
+\section{Which stores enter the study?}
+The local Rossmann files contain \BARawRows{} store-day observations and profiles for \BAStores{} stores. Each transaction date joins to a single store profile. The analysis checks duplicate keys, nonnegative turnover, binary calendar indicators and metadata coverage.
+
+We require calendar coverage over the 655 days from 1 January 2013 through 17 October 2014. Within each of four store types we draw five eligible stores without replacement, using a fixed seed of 42. This design gives each type a voice in the analysis, even when the source contains very few stores of that type.
+
+The chosen sample supplies \BAStoreDays{} store days through 31 July 2015. Each day contributes two category rows. Total source turnover must be counted once per store-day. Summing a duplicated source column across categories would double the business volume.
+
+\section{What is observed?}
+Rossmann provides sales turnover, dates, trading status, promotion indicators, school and state holidays, store type, assortment and distance to competition. The data contain no observed category quantities or stock ledger for this analysis.
+
+We use separate fields for source turnover, allocated revenue, desired units and fulfilled sales. A store's stock constrains only the last of these. The sampling rule favors stores with complete history, so the results may understate the difficulty of planning for recently opened or interrupted locations.
+
+\clearpage
+\section{How turnover becomes units}
+Let $s_{ct}$ be the revenue share of category $c$ on day $t$, $V_t$ the original turnover and $p_c$ the reference price. For a planned discount $d_{ct}$, the synthetic demand is
+\[
+D_{ct}=\operatorname{round}\left(\frac{s_{ct}V_t}{p_c(1-d_{ct})}\right),
+\qquad \sum_c s_{ct}=1 .
+\]
+A store-specific base share between 20\% and 40\% represents short-life goods. The rule adds 2.5 percentage points on Fridays through Sundays and another 2.5 points on promotion days. A seasonal term varies with a simulated local sensitivity. The short-life share is bounded between 12\% and 55\%. Durable goods take the balance.
+
+\tbl{Example allocation for \BAExampleDate{} with source turnover of \BAExampleSales.}{lrrrr}{Group & Share & Allocated turnover & Price & Units}{\BAAllocation}
+
+The largest absolute difference between the reconstructed category turnover and its allocation was \BARoundError{} currency units. A rounding check applies a separate tolerance of half the selling price to each row.
+
+\decision{Promotion effects must be interpreted cautiously.}
+The same turnover converts to more units at a lower price. A higher modeled quantity during a campaign partly reflects this conversion. Estimating a causal demand response would require actual quantities and an appropriate comparison group.
+
+\clearpage
+\section{Supply constraints and promotion planning}
+\tbl{Scenario assumptions fixed before model selection.}{lrr}{Parameter & Short life & Long life}{
+Reference price per unit & 4.50 & 8.00\\
+Opening units & 1,200 & 1,800\\
+Discount when promoted & 10--25\% & 5--15\%\\
+Shelf life after receipt & 10 days & 90 days\\
+Supplier delay & 1--4 days & 4--7 days\\}
+The promotion plan combines the supplied calendar with a seeded Friday and Saturday campaign every eighth week, staggered across stores. It introduces \BAExtraPromo{} extra store-days of promotions. Discounts vary by campaign week and product group.
+
+A sinusoidal calendar term represents a seasonal local exposure. Its phase and sensitivity vary by store. The long-life group receives a smaller sensitivity coefficient. Region labels are simulated. They support testing categorical inputs but cannot establish geographic differences at Rossmann.
+
+\section{How the reference stock ledger works}
+An initial ledger uses a trailing-demand order rule. It records arrivals, discards expired lots and consumes the earliest-expiring stock first. A conservative replenishment target creates examples in which recorded sales understate demand. The policy experiments later use separate, matched starting ledgers.
+
+The data dictionary records units and valid ranges for synthetic fields. The input manifest retains file hashes, sampled store IDs and the seed, so the experiment can be checked against its original inputs.
+
+\chapter{Demand patterns}
+\section{How much does demand vary?}
+We restrict exploration to \BADevRows{} development observations through 17 October 2014. Trading-day statistics omit scheduled closures. The aggregate time series keeps closure days to preserve the weekly calendar.
+
+\tbl{Open-day demand per store and category in scenario units.}{lrrrrrr}{Category & Days & Mean & Median & Q1 & Q3 & CV}{\BAStats}
+
+\evidence{eda_trend.png}{Demand across selected stores at three calendar frequencies. Aggregation smooths the sharp changes visible in daily planning.}
+
+Weekly totals are useful for committing purchase quantities. The day profile remains important because stores must have stock before a demand spike, even if the weekly total was predicted accurately.
+
+\clearpage
+\section{Which trading days need attention?}
+Match promotion and regular days within the same store, product group and weekday. Across \BAPromoGroups{} matched groups, median promotional demand exceeded regular demand by \BAPromoGap{} units per day. A comparison across all days would mix store sizes with promotion timing.
+
+\evidence{eda_patterns.png}{Relative demand by weekday and differences for matched promotion days. Each weekday profile uses its own series as the reference.}
+
+\textbf{Planning implication.} A scheduled promotion inside the protection period can invalidate a recent average. Include its date and discount in the forecast. In the later evaluation, open-day MAE for \BAWinner{} was \BAPromoMAE{} units on promotion days and \BANormalMAE{} otherwise. Check campaign changes before retraining.
+
+A relatively high weekday mean does not establish that every store needs an identical reserve. Check category variability and the timing of deliveries first.
+
+\clearpage
+\section{What remains after removing weekly seasonality?}
+For a representative complete series at store \BASeries{}, robust STL separates daily units into a slowly varying trend, a seven-day seasonal component and a remainder.
+\[
+D_t=T_t+S_t+R_t .
+\]
+\evidence{eda_stl.png}{Robust weekly decomposition for the example series. The remainder helps locate dates that deserve a calendar check.}
+
+The decomposition uses the development window for description. Feeding its two-sided trend into earlier forecast origins would risk leaking later observations. The predictive model uses backward-looking summaries computed at each issue date.
+
+\clearpage
+\section{Does the latest week contain enough information?}
+The example series has autocorrelations of \BAAcfWeek{} at seven days and \BAAcfTwo{} at fourteen days. A two-week lag carries information that a weekly repetition rule could miss. The analysis therefore includes both distances alongside the recent daily level.
+
+\evidence{eda_dependence.png}{Autocorrelation and partial autocorrelation in the example series. Weekly multiples motivate a calendar-aware comparison.}
+
+The correlation at a lag reflects the calendar, promotions and recurring closures. It does not prove that the sales value on a particular past date caused a later sale. The forecast comparison tests whether these signals improve errors on later dates.
+
+\clearpage
+\section{Which spikes deserve investigation?}
+We check trading days against other days of the same weekday, store and group. The screens use 1.5 times the interquartile range beyond either quartile and an absolute robust score above 3.5 based on median absolute deviation. We keep high demand days supported by the calendar.
+
+\evidence{eda_anomalies.png}{The example separates open-day peaks and troughs from closures.}
+
+The development panel contains \BAPeaks{} peaks, including \BAPromoPeaks{} on promotions, alongside \BATroughs{} trading-day troughs and \BAClosures{} closures. A blanket clipping rule could erase the very demand bursts for which a planner needs warning.
+
+\tbl{Store-category counts by turnover rank and variation of complete weekly totals.}{lrrrr}{Value group & X & Y & Z & Total}{\BASegments}
+The ABC tiers use cumulative allocated value and boundaries at 80\% and 95\%. Weekly coefficients of variation of 0.5 and 1 separate the XYZ tiers. \BALargest{} accounts for \BAShare{} of allocated turnover. This ranking helps prioritize review time before changing buffers.
+\chapter{Preparing the forecasting panel}
+\section{What does a zero mean?}
+A zero can represent closure, an open day with no demand or a stockout before the first sale. An absent observation is different again. For available quantity $A_t$, we record
+\[
+S_t=\min(D_t,A_t),\qquad U_t=D_t-S_t.
+\]
+The reference simulation produced \BAStockouts{} rows with unmet demand, including \BACensored{} open days with no fulfilled units despite positive demand. Training directly on the latter can teach the model that a lack of stock was a lack of demand.
+
+\tbl{Calendar and sales reconciliation for the selected sample.}{lr}{Check & Rows}{
+Before cleaning & \BABefore\\
+Exact duplicates removed & \BADuplicates\\
+Inserted calendar days & \BAInserted\\
+Closed days with nonzero demand corrected & \BAClosedFix\\
+Unobserved evaluation targets & \BAUnknown\\
+Incomplete initial history windows & \BAWarmRows\\
+After cleaning & \BAPanelSize\\}
+The complete sample still needs data-quality checks. Synthetic fixtures test duplicate conflicts, missing spans and label variants that the selected data may not exhibit. Identical repeats collapse to a single row. Conflicting values for the same key stop the run.
+
+\clearpage
+\section{How information enters the model}
+For a short calendar gap we use up to eight earlier observations of the same weekday, with a recent median as fallback. Imputed labels stay outside accuracy scoring. A gap longer than seven days also disqualifies affected historical windows. An automated test covers a 184-day interruption, the size observed in the wider source.
+
+\tbl{Information available when the planner closes day $t$.}{lp{9cm}}{Source & Examples}{
+Completed history & Demand at lags 1, 7, 14, 21 and 28. Rolling means over 7, 14 and 28 days. Rolling deviations over 7 and 28 days.\\
+Planned calendar & Target weekday, week, month, weekend, opening flag, holiday, promotion, discount and seasonal weather proxy.\\
+Store and category & Store type, assortment, distance to competition, shelf life, region, supplier delay and weather sensitivity.\\
+Forecast request & Horizon $h$ in days, ranging from 1 to 14.\\}
+
+Each direct training row links a completed origin $t$ to one target $t+h$. The latest lag is the known observation at $t$ for all fourteen steps. The stored design has \BAFeatureSize{} rows, including overlapping target days.
+
+The training fold determines categorical levels, numeric medians, means and scales. New categorical levels receive an unknown code. The design excludes future turnover, customer counts and fulfilled sales. A regression test changes future demand and verifies that every input at the earlier origin remains the same.
+
+\clearpage
+\section{How time separates the decisions}
+The first fit sees labels through 17 October 2014. We expand the training set at each new forecast origin. The date of a target determines whether the row may enter a fit. An early issue date alone does not establish that its outcome is available.
+
+\evidence{timeline.png}{Windows after initial training. The extra week supplies calendar and evaluation dates for the final forecast horizons.}
+
+\tbl{Validation blocks for the LightGBM configuration search.}{lrrr}{Issue date & Training rows & Last known label & Predictions}{\BAFoldRows}
+
+Model choice uses four consecutive, non-overlapping 14-day blocks. A separate eight-week period supplies residuals. The following 16 weeks support policy selection. Eight later weeks test the chosen quantities and starting conditions. The final forecast extends one week beyond the final inventory review cycle.
+
+Every model in a comparison issues predictions for the same decision dates. Daily forecast errors share target dates across horizons. Reported counts describe issued forecasts and should not be treated as independent sample sizes.
+
+\chapter{Forecasting performance}
+\section{Which forecasting method should the planner use?}
+The weekly baseline repeats the recent same-weekday profile, carrying forward previous available trading-day values where a closure prevents a useful comparison. Two moving averages use the past seven or 28 calendar days of open observations.
+
+The classical model uses additive weekly Holt--Winters smoothing. We compare an additive trend with a damped alternative. The smoothing coefficients for level, trend and seasonality are 0.25, 0.03 and 0.15. The damped version uses a damping factor of 0.95.
+
+LightGBM pools the 40 series and uses horizon as an input. A grid combines learning rates of 0.03 and 0.07, 15 or 31 leaves, leaf minimums of 20 or 50 rows and 150 or 300 boosting rounds. The search uses every eighth origin to rotate through weekdays and reduce computation. Final fits use all eligible origins. The selected LightGBM settings are \BAParams.
+
+\tbl{Best candidate within each method across the four validation folds. Errors are in units except MAPE, which is a percentage.}{lrrrr}{Method & MAE & RMSE & MAPE & Bias}{\BAModels}
+
+We rank candidates by pooled mean absolute error and then root mean square error. Bias is demand minus prediction, so a positive sign indicates a shortfall in the forecast. The validation ranking fixes \BAWinner{} for the subsequent model comparison.
+
+\clearpage
+\section{Accuracy on later dates}
+A fit through 29 May 2015 issues forecasts on 50 dates ending 17 July. New historical inputs become available at each origin. The fitted parameters remain fixed for this comparison. Each method contributes \BAForecastN{} predictions for dates between 30 May and 31 July.
+
+\tbl{Forecast errors on later dates. MAPE and WAPE are percentages.}{lrrrrr}{Method & MAE & RMSE & MAPE & WAPE & Bias}{\BATest}
+\evidence{holdout_by_horizon.png}{Average absolute error by lead. All methods face the same operating calendar.}
+
+The largest average error for \BAWinner{} occurred at step \BAHardest{} with \BAHardestMae{} units. MAPE uses the \BAMapeN{} strictly positive targets. WAPE divides total absolute error by total demand. MAE and RMSE include valid zero-demand dates. Closed days receive a zero forecast using the assumed opening schedule.
+
+\clearpage
+\section{Which inputs matter, and what if sales hide demand?}
+The fitted LightGBM model relies most strongly on \texttt{\BAImportant} in the permutation check. Shuffling this field increased MAE by \BADamage{} units on average. The check uses three shuffles on up to 2,400 open-day forecasts. Correlated variables can share information, so this test measures the model's dependence on a field.
+
+\evidence{importance.png}{Changes in MAE under permutation, alongside forecast residuals. The histogram truncates the extremes for display.}
+
+\tbl{Changing the training label and its lag history while scoring both fits against the same modeled demand.}{lrrr}{Training series & MAE & RMSE & Bias}{\BAProxy}
+Replacing the demand series with fulfilled sales changed MAE by \BAProxyGap{} units per forecast. The gap measures the consequence of censoring under the reference stock rule. An operational system should flag unavailable stock before updating demand estimates.
+
+\clearpage
+\section{How much uncertainty should a reserve absorb?}
+For a model, product group and horizon $h$, define the daily residual as $e_h=D_h-\hat D_h$. A fit through 12 December 2014 generates 43 complete daily forecast paths per series during calibration. We use their 5th and 95th percentiles, constrain demand to nonnegative values and include the point estimate inside each interval. Closed dates receive a zero-width band.
+
+On \BAOpenN{} open-day forecasts for the selected model, the observed coverage was \BACoverage{} and the mean width was \BAWidth{} units. The nominal 90\% is a calibration goal. Calendar mix, correlated errors and changes over time can produce different coverage in later periods.
+
+\decision{Size the reserve against a complete delivery window.}
+A store facing a lead of $L$ days and seven days between reviews must protect $P=L+7$ days. For each eligible calibration origin we sum the signed errors on that path. The baseline reserve is
+\[
+B_P=\max\left(0,Q_{0.95}\left[\sum_{h=1}^{P}(D_h-\hat D_h)\right]\right).
+\]
+Only paths with all $P$ observed targets enter this calculation. Separate values are retained by method, group and protection length. The policy experiment scales each reserve using a multiplier.
+
+Summing the upper endpoints of individual daily intervals would ignore how errors offset or reinforce one another across a week. A calibrated reserve can still fail if the first shipment arrives too late or stock expires in the meantime.
+
+\chapter{Inventory decisions and business impact}
+\section{How does a forecast become a purchase order?}
+Let $H$ be usable on-hand stock, $A$ timely inbound units and $C$ prior commitments. For reserve multiplier $k$, the target and proposed quantity are
+\[
+T=\sum_{h=1}^{L+7}\hat D_{t+h}+kB_{L+7}, \qquad
+Q=\max(0,T-H-A+C).
+\]
+The planner rounds up to a full case, then applies capacity and shelf constraints in whole cases. The replay uses individual units and no imposed space ceiling. The interactive example below tests the additional restrictions.
+
+\evidence{order.png}{Store \BAOrderStore{}, short-life goods, 5 June 2015. The dashed series is shown only for retrospective assessment.}
+A lead of \BAOrderLead{} days gives a \BAOrderPeriod{}-day window. The forecast totals \BAOrderExpected{} units and the reference reserve is \BAOrderReserve{}. With 1,200 units on hand, 300 inbound, no commitments, cases of 12 and capacity 6,000, the order is \BAOrderQty{} units. \BAOrderLimit{} Raising stock to 2,400 changes the recommendation to \BAOrderNext{} units.
+
+\clearpage
+\section{Can the reserve prevent a shortage?}
+For each comparison window we simulate 13 prior weeks under the same weekly order rule. We then copy every lot, expiry date and outstanding purchase order to all alternatives. Every morning, expired lots leave first and scheduled receipts enter inventory. The order is processed before sales. A supplier with lead $L$ delivers after $L$ full sales days.
+
+Sales consume the earliest-expiring lot first. The simulator verifies two identities after each day:
+\begin{align*}
+H_{end}&=H_{start}+\text{receipts}-\text{expiry}-\text{sales},\\
+D&=\text{sales}+\text{missed units}.
+\end{align*}
+Short-life orders cannot exceed projected use during the ten days after the lot arrives, net of expected carryover. Under a delayed five-day delivery, the last shelf day falls outside the 14-day horizon. That single day uses the forecast from seven days earlier. Long-life expiry is tracked by lot in the ledger.
+
+\section{What does the simulation charge?}
+For a closing balance $H_t$, missed units $U_t$, expired quantity $E_t$ and current simulated selling price $p_t$, base cost is
+\[
+\sum_t(0.02H_t+2U_t+p_tE_t).
+\]
+Costs cover the dates inside the comparison period. There is no terminal stock valuation or purchase margin. These assumptions can favor policies that leave exposure after the final review. The total measures modeled operating costs and cannot be read as profit.
+
+\clearpage
+\section{How the policies were selected}
+We compare two forecast methods at reserve multipliers 0, 0.5, 1, 1.5 and 2 in each of three scenarios. Each Friday the forecasting model can use all demand labels available through that date. The configuration remains fixed. The 30 combinations per series share demand and initial inventory within each window.
+
+\evidence{cost_service.png}{Base-case service and cost over 16 selection weeks. Each line connects multipliers in increasing order. The horizontal line marks 95\%.}
+
+\tbl{Rules locked before the eight later weeks. The final column records whether the selection target was attained.}{llrrrr}{Category & Method & $k$ & Service & Cost & Goal}{\BADecisions}
+
+The rule first seeks the cheapest eligible configuration at or above 95\% service. If none qualifies, it maximizes service and then minimizes cost. The reference uses the selected forecast champion at a reserve multiplier of one, whether or not it minimizes modeled cost.
+
+\clearpage
+\section{How well did the locked rules travel?}
+Each category contributes 20 stores times eight complete cycles. We aggregate counts before computing rates. The reference and selected policies see exactly the same sequence of requests. The selected settings remained fixed even when later outcomes disappointed.
+
+\tbl{Later performance. Service is the number of complete weeks without unmet demand over all eligible weeks.}{llrrrrr}{Group & Arm & Served & Fill & Missed & Expired & Cost}{\BATestPolicies}
+
+\decision{The selected rules served \BASatisfied{} of \BACycles{} complete cycles.}
+The reference achieved \BABaseService{} cycle service. The selected policies achieved \BAService{} and filled \BAFill{} of all units wanted. The volume measure can look strong while a store still misses demand on several review cycles.
+
+\tbl{Simulated expense for the selected rules, by category.}{lrrrr}{Group & Holding & Shortage & Expiry & Total}{\BACosts}
+
+Compared with the reference, the change in total cost was \BACostDelta{} simulated currency units, with \BAImpactDetail{}. Totals are computed before rounding. A more expensive rule may still serve more weeks, so the service criterion and the financial consequence should be considered together.
+
+\clearpage
+\section{What happens if the supplier or the cost changes?}
+The delivery stress adds one day to each configured supplier lead time, capped at seven days. The cap leaves \BALeadCap{} of 40 series unchanged. The reorder calculation anticipates the delay, so the comparison measures a known change in the supply contract. An unexpected missed delivery could have a different effect.
+
+\tbl{Reference policy under later supply and cost scenarios.}{lrrr}{Scenario & Unserved units & Cycle service & Cost}{\BAScenarios}
+The shortage stress increases the cost per missed unit from two to four. With fixed order rules, the units and the service rate stay constant. The rise in cost is purely a different valuation of the same shortage.
+
+\section{What do forecasts add with a common reserve?}
+The usual policies use their own calibration errors. A second comparison gives both methods the champion's reserve in units. Differences then follow from their forecast paths and the subsequent inventory that their orders create.
+
+\tbl{Forecast comparison using the same reserve schedule in both arms.}{lrrrr}{Method & Missed & Expired & Service & Cost}{\BAControl}
+A forecast improvement has operational value only when the supplier can deliver in time and enough units remain usable. Inspecting the daily ledger can distinguish an early stockout from a bad demand estimate.
+
+\clearpage
+\section{Which store deserves a closer look?}
+Store \BAPriority{} accounts for \BATopLost{} unserved units under the selected rules, or \BATopShare{} of the total. The following ranking is a diagnostic view of later outcomes. The pilot selection uses only the earlier period.
+
+\evidence{pareto.png}{Unfilled units by store under the selected policies. The line gives the cumulative share of all unfilled units.}
+
+\tbl{Largest later shortages. Cost change is selected minus reference, in scenario currency.}{rlrrrr}{Store & Group & Service & Missed & Expired & Cost change}{\BASites}
+
+Inspect balances before each scheduled receipt at the first stores in the ranking. If a gap opens before the first arrival, reduce supplier delay or move the order review earlier. If the store discards stock shortly after receiving it, review batch sizes and expiry dates before raising the reserve.
+
+\chapter{Deployment and monitoring}
+\section{What will the planner see?}
+The local application loads the trained model, training transformations and prediction quantiles. A catalog defines the store, category and decision dates for which the release carries historical inputs. A request computes a fresh fourteen-day prediction and returns the requested display horizon of one to fourteen days.
+
+The dashboard uses the same forecast endpoint for the demand curve and suggested quantity. Changing the number of displayed days leaves the order's protection period unchanged. The planner may override stock, inbound supply, commitments, case sizes and space.
+
+\tbl{Responsibilities of the five dashboard views.}{lp{9cm}}{View & Question}{
+Overview & Which later service and cost changes matter most?\\
+Demand & How does the trading calendar relate to observed patterns?\\
+Forecasting & What order would the current stock position produce?\\
+Inventory & How would alternative reserves change costs and shortages?\\
+Monitoring & Which errors cross the review threshold and when?\\}
+
+The order screen uses a frozen champion, one standard reserve and a reference stock position. The policy evaluation refits weekly and uses separately initialized stock ledgers. The first screen answers a hypothetical order question. The second measures a sequence of decisions.
+
+\clearpage
+\section{How does the team detect forecast deterioration?}
+Each issue record keeps its model version, store, category, target date, origin and horizon. A separate register stores realized scenario demand and when it becomes available. The monitoring calculation joins only labels released by the selected date.
+
+For each version and series at a fixed horizon, compute errors over 14 calendar days with a minimum of seven available observations. The summary tracks MAE, MAPE and signed bias. MAPE excludes zero actuals. The review threshold uses the category and horizon from calibration:
+\[
+\tau_{c,h}=\max(10,1.25\,\mathrm{MAE}^{cal}_{c,h}).
+\]
+Two consecutive days above the threshold start a review. Consecutive flagged rows belong to one episode. The stress case adds 1,000 units on open days beginning on the eighth target day while keeping each original forecast fixed.
+
+\tbl{Monitoring replay on the issued forecasts. A row represents one series, issue and horizon.}{lrrr}{Scenario & Matched forecasts & Alert rows & Episodes}{\BAMonitoring}
+
+The normal replay also produces alerts. A planner should first check delivery of labels, calendar edits and stock censoring. Persistent positive bias warrants a new fit after these checks. A replacement must pass chronological comparisons and an inventory replay before release. The previous model version remains available to restore if performance deteriorates.
+
+\chapter{Recommendations and limits}
+\section{Which change should be tested first?}
+\decision{\BAPilotAction}
+\BARecommendation
+
+The pilot eligibility rule requires 16 complete selection weeks, fewer unfilled units, no increase in expiry and no extra cost. We prioritize the largest shortage reduction and break ties using lower cost. Later outcomes cannot retroactively qualify another store.
+
+\BAExpiryCase{} A uniform reserve increase would expose other stores to the same risk.
+
+\section{What should the manager measure?}
+For each delivery, record the scheduled and actual arrival times, quantity, remaining shelf life and on-hand stock. Capture product sales alongside periods when no units were available. Review missed units and discarded stock in the same weekly meeting.
+
+Retain a comparable group using the existing rule. Compare complete cycles, unit demand served and cost, including handling costs missing from this simulation. Stop an increase in reserves if service does not improve and expiry rises. Broader adoption requires evidence across both regular and promotional periods.
+
+\clearpage
+\section{How far can these conclusions travel?}
+The 20 selected stores represent a balanced sample of store types with complete early calendars. A different sampling mix or an interrupted history could change the ranking. We examine two synthetic categories and cannot recommend real SKU quantities from turnover alone.
+
+Opening schedules, promotional plans and the seasonal proxy are treated as known. Late changes could widen errors. The review period covers eight later cycles per store and category. Repeated forecast origins reuse calendar outcomes and provide less independent evidence than the raw forecast count suggests.
+
+All expense figures are conditional on modeled prices, holding charges and shortage penalties. Real receipts, margins, substitution, disposal costs and item-level expiration records would improve the decision. A longer comparison should cover additional holiday seasons and track the value of remaining stock at the end.
+
+\section{Conclusion}
+\BAWinner{} reduced mean absolute error by \BAMaeGain{} relative to \BABenchmark{}. When the rules were applied to the later eight-week period, the selected policies served \BAService{} of cycles and changed total scenario cost by \BACostDelta{}. \BAGoalNote
+
+The next decision should use a verified ledger of receipts and expiry dates, with the manager reviewing unfilled units alongside the weekly order. Those observations determine whether the limiting factor is forecast quality, supplier timing or the useful life of stock.
+
+\appendix
+\chapter{Evidence and reproducibility}
+\section{Local release}
+This independent reference implementation was prepared with AI assistance. Course submissions require code authored by the team. The local release contains a reproducible project, the presentation and these findings. Remote publication and a public hosting check are outstanding.
+
+Run the numbered notebooks from 00 to 17 using Python 3.12 and the locked environment. Use a fresh output directory. The source manifest records the sampled stores and two raw file hashes. The model identifier for this report is \texttt{\BARelease}.
+
+\tbl{Where to find the checks in the local project.}{lp{9cm}}{Notebook range & Evidence}{
+00--03 & Environment, questions, source audit, scenario and reconciliation.\\
+04--06 & Profiles, seasonality, anomalies, cleaning log and example rows.\\
+07--10 & Predictor dictionary, date windows, baseline forecasts and search results.\\
+11--12 & Evaluation, permutation analysis, uncertainty and saved release.\\
+13--15 & Inventory ledger, policy selection, pilot and later site results.\\
+16--17 & API checks, matched forecasts, delayed labels and monitoring.\\}
+
+\section{Sources}
+\textbf{Data.} Rossmann Store Sales, Kaggle competition. \href{https://www.kaggle.com/competitions/rossmann-store-sales/data}{Store profiles and historical turnover}. Local inputs are \texttt{train.csv} and \texttt{store.csv}.
+
+\textbf{Brief.} Business Analytics group project, \textit{Retail Demand Forecasting for Inventory Optimization (FMCG)}, sections 1--6. All figures and quantitative comparisons in this report are computed from the local scenario.
+\clearpage
+\renewcommand{\arraystretch}{1.1}
+\section{Proposed division of work}
+TV1 to TV5 are placeholders. Each notebook has a lead and an independent reviewer.
+
+\tbl{Responsibilities for the five project roles.}{lp{3.2cm}p{7.1cm}p{2.2cm}}{ID & Role & Responsibilities & Notebooks}{\BARoleWork}
+
+\section*{Presentation and review}
+The analyst opens the presentation and closes with the decision for the pilot store. The MLOps lead runs the live demonstration and shows how to investigate an alert.
+
+\tbl{Presentation assignments and independent reviewers.}{lllp{6.1cm}}{ID & Slides & Reviewer & Working branch under \texttt{codex/}}{\BARoleTalk}
+
+\section*{Handover sequence}
+The data engineer and analyst deliver the cleaned panel and seasonal analysis. The evaluation engineer fixes the date windows before model training and checks the final comparisons. The analyst interprets the inventory costs. The MLOps lead verifies the release. See \texttt{docs/TEAM.md} for the handover checks.
+\end{document}
