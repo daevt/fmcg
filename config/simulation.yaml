@@ -1,0 +1,25 @@
+# Scenario values, independent of training and scoring outcomes.
+regions: [north, central, south, west]
+share_bounds: [0.20, 0.40]
+seasonal_swing: 0.04
+weekend_shift: 0.025
+promotion_shift: 0.025
+weather_sensitivity: [0.10, 0.40]
+promotion_period_weeks: 8
+review_days: 7
+reference_coverage: 0.90
+categories:
+  short_life:
+    price: 4.50
+    discount: [0.10, 0.25]
+    shelf_days: 10
+    lead_days: [1, 4]
+    opening_units: 1200
+    weather_factor: 1.0
+  long_life:
+    price: 8.00
+    discount: [0.05, 0.15]
+    shelf_days: 90
+    lead_days: [4, 7]
+    opening_units: 1800
+    weather_factor: 0.4
