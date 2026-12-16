@@ -6,3 +6,4 @@ Follow `git log --first-parent --oneline codex/ba-main` for accepted changes. Ea
 |---|---|---|
 | codex/01-foundation | configure Python 3.12, independent data paths and isolated notebook execution | Checked locally |
 | codex/02-business-data | select stores using the development calendar and define business KPIs | Checked locally |
+| codex/03-synthetic-data | generate two product groups and audit the supply assumptions | Checked locally |
