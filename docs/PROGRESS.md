@@ -1,26 +1,42 @@
-# Local milestones
+# Các mốc triển khai trên máy
 
-See [role assignments](TEAM.md), [platform setup](PLATFORMS.md) and [submission status](SUBMISSION.md). Follow `git log --first-parent --oneline codex/ba-main` for accepted changes. Each record below is completed only after the branch checks have run. Notebook outputs remain local. Hosting and remote publication are separate.
+Xem [phân công](TEAM.md), [chuẩn bị môi trường](PLATFORMS.md), [phân tích V2](V2.md) và [đối chiếu bài nộp](SUBMISSION.md). Đọc lịch sử tích hợp bằng `git log --first-parent --oneline --decorate codex/ba-main`. Dùng `git tag --list "ba-v*"` để xác nhận mốc đã gắn trong bản sao đang mở.
 
-| Branch | Evidence | State |
+## Nền tảng từ 13 nhánh kỹ thuật
+
+Bản `ba-v0.9-local` có notebook 00–17 và 5 màn hình. Lần chạy lại trong thư mục mới cho cùng mã băm của bảng đã làm sạch, đặc trưng, mô hình đã chọn, kết quả dự báo, tồn an toàn, chính sách, đề xuất và tổng hợp giám sát.
+
+| Nhánh sau tiền tố `codex/` | Chủ trì | Đầu ra đã kiểm tra |
 |---|---|---|
-| codex/01-foundation | configure Python 3.12, independent data paths and isolated notebook execution | Checked locally |
-| codex/02-business-data | select stores using the development calendar and define business KPIs | Checked locally |
-| codex/03-synthetic-data | generate two product groups and audit the supply assumptions | Checked locally |
-| codex/04-eda | diagnose seasonality, promotions and variation across stores | Checked locally |
-| codex/05-data-cleaning | reconcile calendar gaps and distinguish censored sales | Checked locally |
-| codex/06-feature-engineering | build point-in-time features and validate expanding windows | Checked locally |
-| codex/07-forecasting | compare weekly forecasts, means, smoothing and the LightGBM grid | Checked locally |
-| codex/08-model-evaluation | calibrate daily uncertainty and save the fitted forecasting package | Checked locally |
-| codex/09-inventory-optimization | simulate lot expiry and select replenishment policies before evaluation | Checked locally |
-| codex/10-api | serve model predictions and stock decisions through FastAPI | Checked locally |
-| codex/11-dashboard | present business and planning views in Streamlit | Checked locally |
-| codex/12-monitoring-deployment | track delayed actuals and prepare a containerized local release | Checked locally |
-| codex/13-report-release | assemble the reproducible report, class slides and release guide | Checked locally |
+| 01-foundation | TV5 | Môi trường Python 3.12, đường dẫn và kernel riêng |
+| 02-business-data | TV1 | Mẫu 20 cửa hàng, KPI do TV2 xác định |
+| 03-synthetic-data | TV1 | Hai nhóm hạn dùng và giả định nguồn cung |
+| 04-eda | TV2 | Mùa vụ, khuyến mãi và khác biệt giữa cửa hàng |
+| 05-data-cleaning | TV1 | Đối soát ngày thiếu và nhu cầu bị giới hạn bởi tồn kho |
+| 06-feature-engineering | TV3 | Biến đầu vào tại thời điểm dự báo, lịch đánh giá do TV4 chốt |
+| 07-forecasting | TV3 | Dự báo cơ sở và 16 cấu hình LightGBM |
+| 08-model-evaluation | TV4 | Sai số, khoảng dự báo, mô hình đã huấn luyện |
+| 09-inventory-optimization | TV2 | Sổ kho TV1, lựa chọn chính sách TV4, phân tích tác động TV2 |
+| 10-api | TV5 | FastAPI trả dự báo và lượng đặt |
+| 11-dashboard | TV5 | Giao diện Streamlit cho quyết định kinh doanh |
+| 12-monitoring-deployment | TV5 | Theo dõi nhãn trễ và đóng gói ứng dụng |
+| 13-report-release | TV2 | Báo cáo, slide và kịch bản trình diễn |
 
-## Local verification
+## Nâng cấp V2 theo vai trò
 
-- Executed notebooks 00 through 17 from a fresh output directory. The SHA-256 hashes matched the original run for the cleaned panel, features, selection, model manifest, test metrics, interval coverage, safety stock, policies, choices, pilot, recommendations and monitoring summary.
-- Verified the private bundle with the local HTTP API and all five Streamlit views. Docker, the Nginx proxy and a hosted endpoint still need separate checks.
-- Ran the five role-specific test selections. The assignments cover 18 notebooks, 13 numbered branches and 15 slides. Presenter notes in the exported PowerPoint match the proposed role codes.
-- Compiled the report, checked the rendered pages and validated the PowerPoint package. Rehearsal in the presentation software and actual contributor sign-off remain open.
+Chạy kiểm thử trước khi tích hợp từng nhánh bằng `--no-ff`. Chạy lại toàn bộ kiểm thử trên `codex/ba-main` trước khi gắn tag. Mốc `local` chỉ ghi nhận kết quả trên máy.
+
+| Thứ tự | Nhánh | Notebook mới | Nội dung nghiệm thu | Tag |
+|---|---|---|---|---|
+| 1 · TV1 | `codex/role-data-engineer` | 18 | Lịch nhận nhãn, giao nhanh, nguồn mô phỏng độc lập | `ba-v1.1-data` |
+| 2 · TV3 | `codex/role-ml-modeling` | 19 | Huấn luyện ứng viên, so sánh cùng mẫu và lưu quyết định | `ba-v1.2-retraining` |
+| 3 · TV4 | `codex/role-ml-evaluation` | 20–21 | Đánh giá hiệu chỉnh khoảng dự báo và tối ưu chính sách từng cửa hàng | `ba-v1.3-optimization` |
+| 4 · TV2 | `codex/role-data-analyst` | 22 | Chi phí, ROI, điểm hòa vốn, mô phỏng đơn hàng và chọn nơi thử | `ba-v1.4-business-analytics` |
+| 5 · TV5 | `codex/role-mlops` | 23 | Giám sát theo ngày, kiểm tra phiên bản và hai gói ứng dụng | `ba-v2.0-local` |
+
+## Minh chứng kiểm thử V2
+
+- Chạy đủ 00–23 trong hai thư mục riêng. Phiên bản nghiên cứu `2f6e339e27e59af4` dùng doanh thu Rossmann và lượng bán mô phỏng. Phiên bản demo `c4bc9439ddc4df10` dùng nguồn mô phỏng cho cửa hàng 9001–9020.
+- Kiểm tra API qua HTTP trên máy và 7 màn hình bằng Streamlit AppTest cho cả hai gói. Bao gồm dự báo 1 và 14 ngày, thay đổi mức đầu tư, mô phỏng đơn hàng và ba chế độ giám sát.
+- Kiểm tra phân công 24 notebook, 13 nhánh nền tảng và ghi chú thuyết trình của 15 slide trong `tests/test_responsibilities.py`. Kiểm tra cấu trúc PPTX và các trang PDF sau khi biên dịch.
+- Xem [nhật ký triển khai](deployment.md) khi cần xác minh Docker, Nginx và URL bên ngoài. Việc diễn tập trên PowerPoint và xác nhận đóng góp thực tế do nhóm thực hiện.

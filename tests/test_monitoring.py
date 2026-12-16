@@ -113,8 +113,64 @@ def test_release_replay_and_http(series, tmp_path, monkeypatch):
         assert len(result["daily"]) == 21 and result["episodes"] == 1
         early = client.get(path, params={**params, "as_of": "2015-05-29"}).json()
         assert early["daily"] == []
+        late = client.get(path, params={**params, "mode": "late", "as_of": "2015-06-02"}).json()
+        assert len(late["daily"]) == 2 and late["pending"] == 2
+        assert late["last_matched"] == "2015-05-31" and late["status"] == "waiting"
+        assert late["daily"][-1]["available_at"] == "2015-06-02"
+        assert client.get(path, params={**params, "mode": "normal"}).json()["status"] == "stable"
+        assert client.get(path, params={**params, "mode": "late"}).json()["pending"] == 0
+        assert result["status"] == "alert" and result["review"]
         assert client.get(path, params={**params, "horizon": 15}).status_code == 422
         assert client.get(path, params={**params, "store": 1}).status_code == 404
     issued.assign(model="sample", prediction=0).to_parquet(predictions, index=False)
     with pytest.raises(ValueError, match="cannot be overwritten"):
         register(tmp_path)
+
+
+def test_model_review_requires_released_dates_and_matching_version(tmp_path, monkeypatch):
+    monkeypatch.setattr(monitoring, "OUT", tmp_path)
+    (tmp_path / "model_manifest.json").write_text(json.dumps({"version": "abc"}))
+    path = "/api/models/comparison"
+    report = {
+        "model_version": "abc",
+        "status": "retain",
+        "evaluation_end": "2015-07-31",
+        "candidate_version": "new",
+    }
+    with TestClient(main.app) as client:
+        assert client.get(path).status_code == 503
+        (tmp_path / "model_comparison.json").write_text(json.dumps(report))
+        incomplete = client.get(path, params={"as_of": "2015-07-30"}).json()
+        assert "candidate_version" not in incomplete and incomplete["status"] == "insufficient_data"
+        assert client.get(path, params={"as_of": "2015-07-31"}).json() == report
+        assert client.post(path).status_code == 405
+        (tmp_path / "model_manifest.json").write_text(json.dumps({"version": "new"}))
+        assert client.get(path).status_code == 503
+
+
+def test_replay_buttons_advance_and_reset_in_session(monkeypatch):
+    from streamlit.testing.v1 import AppTest
+
+    from dashboard import monitor
+
+    events = []
+
+    def replay(path, **params):
+        if path == "catalog":
+            return [{"store": 7, "category": "long_life", "origin": "2015-05-29"}]
+        events.append(params["as_of"])
+        return {"daily": []}
+
+    monkeypatch.setattr(monitor, "get", replay)
+    app = AppTest.from_string(
+        "from dashboard.monitor import monitor\nmonitor()", default_timeout=20
+    ).run()
+    assert not app.exception and events[-1] == "2015-06-12"
+    app.button(key="monitor_reset").click().run()
+    assert events[-1] == "2015-06-05"
+    app.button(key="monitor_next").click().run()
+    assert events[-1] == "2015-06-06"
+    app.button(key="monitor_play").click().run()
+    assert app.session_state["review_play"]
+    app.button(key="monitor_pause").click().run()
+    assert not app.exception and not app.session_state["review_play"]

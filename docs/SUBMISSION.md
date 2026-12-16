@@ -1,25 +1,26 @@
 # Đối chiếu bài nộp Business Analytics
 
-Bảng này ghi nhận minh chứng của bản tham khảo local. Kết quả từ kịch bản mô phỏng không phải doanh thu hay lợi nhuận thực tế của Rossmann.
+Bảng dưới ghi nhận minh chứng trong bản tham khảo. Kết quả nghiên cứu dựa trên doanh thu Rossmann. Số đơn vị bán theo nhóm, tồn kho, thời gian giao và chi phí đều được mô phỏng. Bản demo dùng đầu vào độc lập, nên chỉ số và mã cửa hàng sẽ khác báo cáo.
 
-| Yêu cầu | Người chủ trì | Minh chứng | Mức hoàn thành |
+| Yêu cầu | Chủ trì | Minh chứng | Phạm vi kiểm tra |
 |---|---|---|---|
-| M1. Câu hỏi kinh doanh và KPI | TV2 | [Business case](business-understanding.md), [KPI](kpi-dictionary.md), notebook 01 | Local |
-| M1. Nguồn và trường tự sinh | TV1 | Notebook 02–03, [data dictionary](data-dictionary.md), cấu hình mô phỏng | Local |
-| M2. EDA, chu kỳ, tự tương quan, ngoại lệ, so sánh | TV2 | Notebook 04–05, chương 3 | Local |
-| M3. Làm sạch và đối soát trước/sau | TV1 | Notebook 06, [nhật ký quyết định](cleaning-decisions.md) | Local |
-| M4. Đặc trưng và mốc thời gian | TV3, TV4 | Notebook 07–08, kiểm thử thay nhãn tương lai | Local |
-| M5. Dự báo, kiểm định và độ bất định | TV3, TV4 | Notebook 09–12, bảng MAE/RMSE/MAPE, khoảng dự báo và tồn an toàn | Local |
-| M6. API và dashboard | TV5 | Notebook 16, [API](api.md), [dashboard](dashboard.md), thử gói đóng riêng | Local |
-| M6. Triển khai cloud miễn phí | TV5 | [Quy trình triển khai](deployment.md), kiểm tra truy cập ẩn danh | Chưa đưa lên cloud |
-| M7. Theo dõi và huấn luyện lại | TV5 | [Notebook 17](../notebooks/17_model_monitoring.ipynb), [hướng dẫn](monitoring.md), tab giám sát | Local |
-| M8. Khuyến nghị theo cửa hàng | TV2, TV4 | Notebook 13–15, 40 dòng trong `artifacts/recommendations.csv` | Local |
-| M8. PDF, PPTX và trình diễn | TV2, TV5 | [PDF](../reports/FMCG.pdf), [PPTX](../reports/FMCG.pptx), [kịch bản](DEMO.md) | Có bản local, chưa trình bày |
-| Source code GitHub và tính nguyên gốc | Cả nhóm | Đối chiếu quy định môn học, ghi đóng góp thật, xác nhận quyền truy cập repo và dữ liệu | Chưa xuất bản |
+| M1. Bài toán và KPI | TV2 | [Câu hỏi kinh doanh](business-understanding.md), [KPI](kpi-dictionary.md), 01 | 20 cửa hàng × 2 nhóm hạn dùng |
+| M1. Nguồn, trường tự sinh và lịch nhận dữ liệu | TV1 | 02–03, 18, [từ điển dữ liệu](data-dictionary.md) | Tách nguồn nghiên cứu và demo |
+| M2. EDA, chu kỳ, tự tương quan, ngoại lệ và so sánh | TV2 | 04–05, chương 3 | Kỳ phát triển |
+| M3. Làm sạch và đối soát | TV1 | 06, [nhật ký quyết định](cleaning-decisions.md) | Kiểm tra trước và sau xử lý |
+| M4. Đặc trưng và lịch chia tập | TV3, TV4 | 07–08, kiểm thử thay nhãn tương lai | Chốt dữ liệu theo thời điểm dự báo |
+| M5. Dự báo, đánh giá và độ bất định | TV3, TV4 | 09–12, 20, sai số, độ phủ, độ rộng khoảng và đệm tồn kho | So sánh trên cùng khóa dự báo |
+| M6. API và dashboard | TV5 | 16, [API](api.md), [dashboard](dashboard.md) | HTTP nội bộ và 7 màn hình cho hai gói |
+| M6. Triển khai miễn phí | TV5 | [Quy trình và trạng thái triển khai](deployment.md) | Xác minh riêng trên URL bên ngoài với dữ liệu mô phỏng |
+| M7. Giám sát và huấn luyện lại | TV5, TV3 | 17–19, 23, [hướng dẫn](monitoring.md) | Phát lại lịch sử, nhãn trễ, cú sốc, quyết định giữ hoặc đề nghị thay mô hình |
+| M8. Khuyến nghị và chọn nơi thử nghiệm | TV2, TV4, TV1 | 13–15, 21–22, [phân tích V2](V2.md) | So sánh chính sách, chi phí, lượng thiếu, hàng hết hạn và ROI |
+| M8. Báo cáo và trình bày | TV2, TV5 | [PDF](../reports/FMCG.pdf), [PPTX](../reports/FMCG.pptx), [kịch bản](DEMO.md) | Cần diễn tập với phần mềm trình chiếu |
+| Mã nguồn và đóng góp | Cả nhóm | [Phân công](TEAM.md), [lịch sử kỹ thuật](PROGRESS.md) | Xác nhận đóng góp và quyền xem mã nguồn theo yêu cầu môn học |
 
-## Khi chuẩn bị nộp
+## Kiểm tra trước khi nộp
 
-1. Điền tên, MSSV và phần việc đã làm vào hồ sơ nhóm. [Phân công](TEAM.md) là đề xuất. Đề yêu cầu thành viên tự viết code. Bản tham khảo có AI hỗ trợ cần được phân biệt rõ với mã do nhóm tự viết và kiểm chứng.
-2. Xác nhận điều kiện của bộ dữ liệu trước khi chia sẻ. Chỉ đưa mã và những kết quả được phép lên repository GitHub dùng cho lớp.
-3. Kiểm tra lại bộ đóng gói trong Docker, xuất bản ứng dụng theo cấu hình của nhóm và ghi link hoạt động. Kiểm thử dashboard, API và monitoring từ thiết bị không đăng nhập tài khoản hosting.
-4. Sau khi kiểm tra link, thay ghi chú trạng thái local trong phụ lục báo cáo bằng thông tin triển khai đã xác minh. Chỉ gắn tag `ba-v1.0` sau khi hoàn tất các bước còn lại.
+1. Điền tên, MSSV và đóng góp thực tế vào hồ sơ nhóm. Đề yêu cầu thành viên tự viết mã. Nêu rõ phạm vi dùng bản tham khảo có AI hỗ trợ và xác nhận những phần từng thành viên đã tự thực hiện.
+2. Kiểm tra nguồn, điều kiện chia sẻ dữ liệu và quyền truy cập của giảng viên. Lịch sử BA ở máy. Kho riêng tư `daevt/fmcg` chỉ chứa ứng dụng và dữ liệu demo mô phỏng, nên cần đối chiếu riêng yêu cầu nộp mã phân tích và notebook.
+3. Đối chiếu `model_manifest.json` của lần chạy nghiên cứu với kết quả trong PDF và slide. Giải thích rõ chênh lệch giữa chính sách theo nhóm ở 15 và theo cửa hàng ở 21. Ghi giả định phí triển khai và giao nhanh khi trình bày ROI.
+4. Trước buổi trình bày, mở lại URL trong phụ lục từ trình duyệt chưa đăng nhập, kiểm tra `/api/health`, dự báo, thao tác trên giao diện và giám sát. Ghi lại thời điểm, phiên bản, commit demo và mã băm gói trong [nhật ký triển khai](deployment.md).
+5. Diễn tập với slide, chuẩn bị gói chạy nội bộ khi mất mạng và đối chiếu từng người thuyết trình với ghi chú slide. Chỉ mô tả kết quả kinh doanh trong phạm vi thử nghiệm mô phỏng.

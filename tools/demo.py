@@ -54,7 +54,8 @@ def run(args):
     with ExitStack() as stack:
         if args.bundle:
             target = stack.enter_context(tempfile.TemporaryDirectory(dir=ROOT / ".release"))
-            with ZipFile(ROOT / ".release/bundle.zip") as package:
+            bundle = ROOT / ".release" / ("demo/bundle.zip" if args.demo else "bundle.zip")
+            with ZipFile(bundle) as package:
                 package.extractall(target)
             env["FMCG_ARTIFACTS"] = target
         api = stack.enter_context(
@@ -106,7 +107,9 @@ def test(env, endpoint, ui):
         assert orders[0] == orders[1]
     for route in ("analysis/policies", "analysis/summary", "analysis/store", "docs"):
         requests.get(f"{endpoint}/{route}", timeout=20).raise_for_status()
-    for mode in ("normal", "shock"):
+    for extra in ("analysis/store-policies", "models/comparison"):
+        requests.get(f"{endpoint}/{extra}", timeout=15).raise_for_status()
+    for mode in ("normal", "late", "shock"):
         response = requests.get(
             endpoint + "/monitoring", params={**catalog[0], "mode": mode}, timeout=20
         )
@@ -122,4 +125,8 @@ if __name__ == "__main__":
     cli.add_argument("--ui", type=int, default=8501)
     cli.add_argument("--check", action="store_true")
     cli.add_argument("--bundle", action="store_true")
-    run(cli.parse_args())
+    cli.add_argument("--demo", action="store_true", help="Load the independent synthetic release")
+    args = cli.parse_args()
+    if args.demo:
+        args.bundle = True
+    run(args)

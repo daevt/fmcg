@@ -1,90 +1,74 @@
-# Phân công nhóm FMCG theo 5 vai trò
+# Phân công 5 vai trò cho dự án FMCG
 
-Đây là phương án bàn giao theo đề. TV1–TV5 là mã tạm để gắn tên khi chốt nhóm. Mỗi notebook, slide và nhánh kỹ thuật có một người chủ trì. Các nhánh đã tích hợp ghi lại quá trình xây dựng bản tham khảo có hỗ trợ AI. Không dùng lịch sử đó làm bằng chứng đóng góp cá nhân.
+TV1–TV5 là mã phân công đề xuất. Nếu tự thực hiện, dùng từng mã để tách phần xây dựng và phần kiểm tra. Ghi rõ phần tự kiểm tra khi chưa có người duyệt độc lập. Nhóm bốn người có thể để TV3 kiêm TV5 và giao TV4 kiểm tra chéo MLOps.
 
-| Thành viên | Vai trò | Nhánh làm việc | Notebook | Slide | Người kiểm tra |
+[Bảng cấu hình](../config/roles.yaml) phân công đủ 24 notebook, 15 slide, 13 nhánh nền tảng và các bộ kiểm thử. Lịch sử Git của bản tham khảo có AI hỗ trợ chỉ ghi nhận các mốc kỹ thuật. Khi nộp bài, ghi tên và đóng góp thực tế của từng người.
+
+| Mã | Vai trò | Nhánh làm việc | Notebook | Slide | Kiểm tra chéo |
 |---|---|---|---|---|---|
-| TV1 | Data Engineer | `codex/role-data-engineer` | 02, 03, 06, 13 | 4, 5, 7 | TV4 |
-| TV2 | Data Analyst | `codex/role-data-analyst` | 01, 04, 05, 15 | 1–3, 6, 15 | TV1 |
-| TV3 | ML Engineer — Modeling | `codex/role-ml-modeling` | 07, 09, 10 | 8, 11 | TV4 |
-| TV4 | ML Engineer — Evaluation | `codex/role-ml-evaluation` | 08, 11, 12, 14 | 9, 10, 12 | TV2 |
-| TV5 | MLOps Lead | `codex/role-mlops` | 00, 16, 17 | 13, 14 và demo | TV3 |
+| TV1 | Data Engineer | `codex/role-data-engineer` | 02, 03, 06, 13, 18 | 4, 5, 7 | TV4 |
+| TV2 | Data Analyst | `codex/role-data-analyst` | 01, 04, 05, 15, 22 | 1–3, 6, 15 | TV1 |
+| TV3 | ML Engineer — Modeling | `codex/role-ml-modeling` | 07, 09, 10, 19 | 8, 11 | TV4 |
+| TV4 | ML Engineer — Evaluation | `codex/role-ml-evaluation` | 08, 11, 12, 14, 20, 21 | 9, 10, 12 | TV2 |
+| TV5 | MLOps Lead | `codex/role-mlops` | 00, 16, 17, 23 | 13, 14 và demo | TV3 |
 
-## 1. Chuẩn bị và nhận việc
+## 1. Thứ tự thực hiện
 
-Xem [nền tảng cần chuẩn bị theo vai trò](PLATFORMS.md) và mở worktree của bản BA. Mỗi người kiểm tra nhánh hiện tại và chỉ chuyển nhánh khi thư mục làm việc sạch. Ví dụ cho TV3 trên máy local đã có đủ năm nhánh.
+- Chuẩn bị [môi trường](PLATFORMS.md) và chạy 00–23 theo thứ tự trên `codex/ba-main` để có đủ đầu vào. Nhánh cũ của một vai trò có thể dừng ở mốc bàn giao trước đó.
+- Phần nâng cấp theo thứ tự TV1 → TV3 → TV4 → TV2 → TV5. TV1 chốt lịch nhận nhãn. TV3 huấn luyện mô hình ứng viên. TV4 đánh giá khoảng dự báo và chốt chính sách. TV2 tính hiệu quả đầu tư. TV5 kiểm tra toàn bộ ứng dụng. Xem [lịch sử kiểm thử](PROGRESS.md) và [hướng dẫn V2](V2.md).
+- Mỗi lần bàn giao cần ghi mã commit, phiên bản dữ liệu hoặc mô hình, kết quả kiểm thử, thay đổi KPI và giới hạn còn lại.
+
+## 2. Đầu ra và điều kiện nghiệm thu
+
+### TV1 · Data Engineer
+
+- Chọn 5 cửa hàng mỗi loại. Từ doanh thu cửa hàng, mô phỏng hai nhóm hạn dùng, lượng bán, khuyến mãi và điều kiện giao hàng. Ghi rõ nguồn, đơn vị và giả định trong [từ điển dữ liệu](data-dictionary.md).
+- Bàn giao `generated_panel.parquet` cho TV2, `cleaned_panel.parquet` cho TV3 và TV4. Đối soát sổ kho FEFO, thời điểm nhận nhãn và lịch giao nhanh ở 13, 18. Bàn giao `arrival_calendar.csv` và nguồn demo độc lập cho TV5.
+- TV4 kiểm tra khóa duy nhất, ngày thiếu, cân bằng nhập–xuất–hủy, nhãn chưa công bố và giới hạn giao nhanh tối thiểu một ngày. TV1 viết chương 2, mục 4.1 và 6.2–6.3.
+
+### TV2 · Data Analyst
+
+- Chốt [KPI](kpi-dictionary.md), phân tích STL chu kỳ 7 ngày, ACF/PACF, ngoại lệ, ABC–XYZ và tác động của khuyến mãi trên kỳ phát triển. Bàn giao căn cứ chọn đặc trưng cho TV3.
+- So sánh chi phí, lượng thiếu, hàng hết hạn và tỷ lệ chu kỳ đủ hàng của 40 chuỗi. Tách kết quả theo nhóm ở 15 khỏi phương án theo cửa hàng ở 22. Bàn giao `finance.csv`, `financial_totals.csv` và `financial_pilot.json`.
+- TV1 đối chiếu với sổ kho và kiểm tra chi phí triển khai, phụ phí giao nhanh và điểm hòa vốn. TV2 viết tóm tắt, chương 1, 3, 8, biên tập chương 6, diễn giải 6.5–6.8 và tổng hợp slide.
+
+### TV3 · ML Engineer — Modeling
+
+- Tạo biến trễ, thống kê cuộn, biến lịch và phép biến đổi theo tập huấn luyện. So sánh dự báo theo tuần, trung bình trượt, Holt–Winters và 16 cấu hình LightGBM trên lịch do TV4 chốt.
+- Bàn giao mô hình, bộ biến đổi và ví dụ đầu vào. Ở 19, huấn luyện ứng viên bằng nhãn đã có tại ngày chốt, lưu riêng trong `challengers/` và xuất `model_comparison.json`.
+- TV4 kiểm tra rò rỉ dữ liệu, so sánh cùng khóa dự báo và chu kỳ tồn kho, xác nhận quyết định giữ hoặc đề nghị thay mô hình. TV3 viết mục 4.2, 5.1 và 6.1.
+
+### TV4 · ML Engineer — Evaluation
+
+- Chốt 4 mốc rolling-origin, kỳ hiệu chỉnh, 16 tuần chọn chính sách và 8 tuần kiểm tra. Đối chiếu MAE, RMSE, MAPE, WAPE, bias, độ phủ và độ rộng khoảng dự báo. Tách khoảng dự báo ngày 90% khỏi đệm P95 sai số tích lũy.
+- So sánh phương pháp hiệu chỉnh ở 20. Chọn chính sách kho bằng quy hoạch tuyến tính nguyên hỗn hợp ở 21. Bàn giao `interval_selection.csv`, `store_solver.csv`, `store_choices.csv`, `store_evaluation.csv` và `store_bootstrap.csv`.
+- TV2 kiểm tra mẫu số, trạng thái khả thi của ràng buộc và chênh lệch chi phí trên cùng kỳ. TV4 viết mục 4.3, 5.2–5.4, 6.4 và phương pháp ở 6.5–6.7.
+
+### TV5 · MLOps Lead
+
+- Duy trì môi trường Python, FastAPI, Streamlit, Docker và Nginx. Kiểm tra phiên bản mô hình, sổ dự báo, thời điểm nhận nhãn, sai số 14 ngày, PSI và cảnh báo. Tái hiện ba chế độ bình thường, nhãn trễ và cú sốc.
+- Bàn giao [hướng dẫn giám sát](monitoring.md), [kịch bản trình diễn](DEMO.md) và [quy trình triển khai](deployment.md). Xuất riêng gói nghiên cứu và gói demo. Ghi cách quay lại bản đã duyệt khi kiểm tra thất bại.
+- TV3 kiểm tra API 1 và 14 ngày sinh cùng lượng đặt, yêu cầu sai bị từ chối, đủ 7 màn hình và kết quả ứng viên được ẩn trước ngày chấm. TV5 viết chương 7 và phụ lục tái lập.
+
+## 3. Làm việc theo nhánh
+
+Ví dụ cho TV3 khi thư mục làm việc sạch và nhánh của vai trò đã được tích hợp lần trước. Nếu `--ff-only` báo phân kỳ, kiểm tra lịch sử hai nhánh trước khi tiếp tục.
 
 ```powershell
 git status --short --branch
 git switch codex/role-ml-modeling
+git merge --ff-only codex/ba-main
 uv sync --frozen
 uv run python tools/check_role.py TV3 --list
-uv run python tools/check_role.py TV3
 ```
 
-Lệnh cuối chạy kiểm thử theo vai trò. Thay TV3 bằng mã của mình. Nếu dùng nhiều máy, chỉ chuyển nhánh sau khi có bản sao Git đã được nhóm chia sẻ hợp lệ. Mỗi người dùng dữ liệu Rossmann riêng với quyền truy cập phù hợp. Các notebook chạy theo thứ tự 00–17 ở lần đầu để tạo đủ đầu vào.
+Sau khi sửa, chạy `uv run python tools/check_role.py TV3` và các notebook phụ thuộc. Chỉ commit tệp thuộc phần việc vừa kiểm tra. Sau khi duyệt thay đổi, người tích hợp thực hiện các lệnh sau.
 
-## 2. Nhiệm vụ, đầu ra và điều kiện bàn giao
+```powershell
+git switch codex/ba-main
+git merge --no-ff codex/role-ml-modeling
+uv run pytest -q
+git status --short --branch
+```
 
-### TV1 · Data Engineer
-
-- Phụ trách lấy dữ liệu, kiểm tra khóa và chọn 5 cửa hàng mỗi loại. Viết logic sinh hai nhóm hàng, lịch giảm giá, thời gian giao, thời tiết mô phỏng, tồn kho và hạn dùng. Ghi tên, kiểu, đơn vị, miền giá trị và giả định của từng trường vào [data dictionary](data-dictionary.md).
-- Duy trì `collection.py`, `simulation.py`, `reference_stock.py`, `cleaning.py` và phần sổ kho trong `inventory.py`. Các module phân tích ở `src/fmcg/`.
-- Bàn giao `generated_panel.parquet` cho TV2 và `cleaned_panel.parquet` cho TV3, TV4. Sau bước hiệu chỉnh của TV4, tái hiện sổ kho FEFO theo ngày cho TV2.
-- TV4 kiểm tra tổng doanh thu, khóa duy nhất, khoảng trống 184 ngày, cân bằng nhập–xuất–hủy và cách loại nhãn thiếu. TV1 viết chương 2, mục 4.1 và mục 6.2–6.3 về vận hành kho và chi phí.
-
-### TV2 · Data Analyst
-
-- Xác định câu hỏi đặt hàng và [KPI](kpi-dictionary.md). Phân tích xu hướng, STL chu kỳ 7 ngày, ACF/PACF, các đỉnh bất thường, ABC–XYZ, ngày lễ và khuyến mãi trên kỳ phát triển.
-- Duy trì `eda.py`, `eda_plots.py`, phần biểu đồ và phân tích tác động của `policy.py`. Phối hợp TV5 kiểm tra cách trình bày dashboard. Giải thích các cửa hàng có kết quả trái chiều khi tăng tồn an toàn.
-- Bàn giao danh sách đặc trưng có căn cứ cho TV3. Tổng hợp bảng khuyến nghị 40 chuỗi và luận cứ thử nghiệm theo cửa hàng từ kết quả TV4 đã khóa.
-- TV1 đối chiếu biểu đồ với sổ kho và nguồn. TV2 biên tập báo cáo, viết tóm tắt, chương 1, 3, 8 và tổng hợp slide. TV2 chủ biên chương 6, diễn giải kết quả 6.5–6.8. Kiểm tra chi phí, lượng thiếu, hàng hết hạn và tỷ lệ tuần đủ hàng trước khi đề xuất triển khai.
-
-### TV3 · ML Engineer — Modeling
-
-- Viết `features.py`, `selection.py` và `inference.py`. Tạo lag, rolling, biến lịch, mã hóa và chuẩn hóa theo tập train. Làm baseline tuần, trung bình trượt, Holt–Winters và 16 cấu hình LightGBM.
-- Nhận lịch đánh giá đã khóa từ TV4. Gửi dự báo từng fold, cấu hình được chọn, mô hình, encoder và ví dụ đầu vào cho TV4 và TV5. Phối hợp TV1 khi thay công thức đặt hàng.
-- TV4 thay đổi nhãn sau ngày chốt để thử rò rỉ, đối chiếu bộ dự báo cùng ngày, cùng chuỗi, đủ 14 horizon. TV3 viết mục 4.2, 5.1 và ví dụ tính đơn đặt hàng ở 6.1.
-
-### TV4 · ML Engineer — Evaluation
-
-- Chốt bốn mốc rolling-origin trước khi TV3 chọn mô hình. Tách kỳ calibration, 16 tuần chọn chính sách và 8 tuần kiểm tra. Kiểm tra MAE, RMSE, MAPE, WAPE, bias, độ phủ và độ rộng khoảng dự báo.
-- Duy trì `evaluation.py`, `interpret.py` và phần chấm điểm, chọn chính sách của `policy.py`. Tính riêng khoảng dự báo ngày 90% và đệm P95 sai số tích lũy. So sánh 30 tổ hợp cùng trạng thái đầu kỳ và kiểm tra đối chứng giữ nguyên đệm.
-- Bàn giao `test_metrics.csv`, `safety_stock.csv`, `policies.csv`, `choices.csv`, `pilot.json` cho TV2 và TV5. TV2 kiểm tra mẫu số, chi phí và kết luận kinh doanh. TV4 viết mục 4.3, 5.2–5.4, 6.4 và phương pháp kiểm định ở 6.5–6.7.
-
-### TV5 · MLOps Lead
-
-- Duy trì môi trường Python, FastAPI, Streamlit, Docker, Nginx và `monitoring.py`. Đảm bảo API suy luận từ đúng phiên bản mô hình và dashboard khớp số liệu đã kiểm tra.
-- Lưu sổ dự báo theo phiên bản, tách thời điểm nhận nhãn, theo dõi sai số 14 ngày, PSI và cảnh báo. Mô phỏng nhu cầu tăng 1.000 đơn vị. Ghi quy trình điều tra, huấn luyện lại và rollback.
-- TV3 kiểm tra API 1 và 14 ngày ra cùng lượng đặt, ngày thiếu thông tin bị từ chối đúng, dashboard đủ 5 trang. TV5 viết chương 7 và phụ lục, chuẩn bị [demo](DEMO.md), [triển khai](deployment.md) và bằng chứng đường dẫn hoạt động khi xuất bản được phép.
-
-## 3. Bản đồ các nhánh đã tích hợp
-
-Các số dưới đây là tiền tố sau `codex/`. Nhánh 06 và 09 có phần việc giao nhau nên chia quyền sửa theo file hoặc hàm, tránh hai người cùng sửa một notebook.
-
-| Nhánh | Chủ trì | Bàn giao hoặc phối hợp |
-|---|---|---|
-| 01-foundation | TV5 | TV1 kiểm tra đường dẫn và môi trường |
-| 02-business-data | TV1 | TV2 viết notebook 01, chốt KPI |
-| 03-synthetic-data | TV1 | TV2 kiểm tra phân phối, TV4 kiểm tra giả định |
-| 04-eda | TV2 | TV3 nhận kết luận về mùa vụ và lag |
-| 05-data-cleaning | TV1 | TV4 kiểm tra nhãn đánh giá |
-| 06-feature-engineering | TV3 | TV4 chốt các fold trong notebook 08 |
-| 07-forecasting | TV3 | TV4 so sánh trên cùng khóa dự báo |
-| 08-model-evaluation | TV4 | TV3 xuất model, TV5 kiểm tra phiên bản |
-| 09-inventory-optimization | TV2 | TV1 làm sổ kho 13, TV4 chấm 14, TV2 giải thích 15 |
-| 10-api | TV5 | TV3 đối chiếu dự báo |
-| 11-dashboard | TV5 | TV2 duyệt biểu đồ và KPI |
-| 12-monitoring-deployment | TV5 | TV4 kiểm tra cảnh báo |
-| 13-report-release | TV2 | Mỗi người kiểm tra phần mình viết, TV5 kiểm tra demo |
-
-## 4. Quy trình review
-
-1. Sau khi nhận dữ liệu hoặc mô hình, kiểm tra phiên bản và chạy notebook phụ thuộc. Kiểm tra nhiệm vụ bằng `uv run python tools/check_role.py TV1` với mã phù hợp.
-2. Chỉ commit tệp thuộc phần việc của mình. Chuyển cho người kiểm tra mã commit, kết quả test, thay đổi KPI và giới hạn còn lại. Để trống tên người thực hiện cho đến khi có đóng góp thực.
-3. Khi tích hợp thay đổi mới, cập nhật nhánh công việc từ `codex/ba-main`, giải quyết xung đột và chạy lại kiểm thử liên quan. Người tích hợp merge bằng `--no-ff` vào `codex/ba-main` sau khi review.
-4. Đối chiếu [tiến độ](PROGRESS.md) và [checklist nộp bài](SUBMISSION.md). Repo hiện làm local. Không đẩy dữ liệu thô hoặc gói phát hành riêng tư lên GitHub công khai.
-
-Nếu tự làm, giữ đủ 5 vai trò, đi theo thứ tự notebook 00–17. Tách lượt xây dựng khỏi lượt kiểm tra và ghi rõ phần tự kiểm tra khi chưa có người duyệt độc lập.
-
-Nếu nhóm có 4 người, TV3 có thể kiêm vai trò TV5. Khi đó TV4 kiểm tra chéo phần MLOps để người làm không tự duyệt.
+Đối chiếu [checklist nộp bài](SUBMISSION.md) trước khi đánh dấu bản phát hành. Lưu lịch sử nghiên cứu ở máy. Kho riêng tư `daevt/fmcg` chỉ dành cho ứng dụng demo với dữ liệu mô phỏng độc lập.

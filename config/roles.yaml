@@ -43,7 +43,7 @@ TV5:
   role: MLOps Lead
   branch: codex/role-mlops
   lead: [01-foundation, 10-api, 11-dashboard, 12-monitoring-deployment]
-  notebooks: [0, 16, 17]
+  notebooks: [0, 16, 17, 23]
   tests: [foundation, api, dashboard, deployment, monitoring]
   slides: [13, 14]
   review: TV3
