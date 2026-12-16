@@ -16,6 +16,7 @@ from fmcg.inventory import reorder
 from fmcg.paths import OUT
 
 from .analysis import router as analysis_router
+from .scenarios import router as scenarios_router
 
 log = logging.getLogger(__name__)
 app = FastAPI(
@@ -25,7 +26,9 @@ app = FastAPI(
     openapi_url="/api/openapi.json",
     redoc_url=None,
 )
+
 app.include_router(analysis_router)
+app.include_router(scenarios_router)
 if find_spec("api.monitoring") is not None:
     from .monitoring import router as monitoring_router
 
@@ -123,7 +126,11 @@ def ready_version():
 @app.get("/api/health")
 def health():
     """Readiness includes one live prediction on startup."""
-    return {"status": "ready", "version": ready_version()}
+    return {
+        "status": "ready",
+        "version": ready_version(),
+        "profile": load_release()[0].get("profile", "research"),
+    }
 
 
 @app.get("/api/catalog")

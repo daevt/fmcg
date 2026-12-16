@@ -74,7 +74,19 @@ def summary(category: Category | None = None):
     )
     if choices.empty or len(reference) != len(choices) or len(selected) != len(choices):
         raise HTTPException(503, "Incomplete policy comparison. Rebuild the release.")
+    extra = {}
+    store_path = OUT / "store_evaluation.csv"
+    if store_path.is_file():
+        by_store = pd.read_csv(store_path)
+        rows = filter_group(
+            by_store[
+                (by_store.phase == "test") & (by_store.stress == "base") & (by_store.policy == "store")
+            ],
+            category,
+        )
+        extra = {"store_totals": totals(rows), "store_rules": records(rows)}
     return {
+        **extra,
         "choices": records(choices),
         "evaluation": records(selected),
         "reference": records(reference),

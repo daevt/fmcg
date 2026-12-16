@@ -24,8 +24,8 @@ from dashboard.display import (
 
 def overview():
     summary = get("analysis/summary")
-    selected, base = summary["totals"], summary["compare"]
-    decisions = pd.DataFrame(summary["stores"])
+    selected, base = summary.get("store_totals", summary["totals"]), summary["compare"]
+    decisions = pd.DataFrame(summary.get("store_rules", summary["stores"]))
     gap = 100 * (selected["service"] - 0.95)
     cost = selected["cost"] - base["cost"]
     metrics(
@@ -94,7 +94,35 @@ def overview():
         fig.update_xaxes(range=[0, max(top.lost.max() * 1.4, 1)])
         plot(fig, height=304, hover="closest")
     with st.container(border=True):
-        title("Policy decisions", "Rules locked during selection and measured on the later test weeks")
+        if "store_totals" in summary:
+            title(
+                "Service and cost comparison",
+                "All three rules use the same calendar. Store contracts were fixed on the first 16 weeks.",
+            )
+            st.dataframe(
+                pd.DataFrame(
+                    [
+                        {
+                            "Policy": label,
+                            "Service": f"{r['service']:.1%}",
+                            "Unfilled units": r["lost"],
+                            "Expired units": r["expired"],
+                            "Cost": round(r["cost"], 2),
+                        }
+                        for label, r in [
+                            ("Reference", base),
+                            ("Product group", summary["totals"]),
+                            ("Store", selected),
+                        ]
+                    ]
+                ),
+                hide_index=True,
+                width="stretch",
+            )
+        title(
+            "Group-level benchmark",
+            "One common rule per group, evaluated separately from the store-specific policy",
+        )
         rows = pd.DataFrame(summary["evaluation"])
         rows["Product group"] = rows.category.map(CATEGORIES)
         rows["Demand model"] = rows.model.map(model)
@@ -259,6 +287,28 @@ def inventory():
             }.get,
         )
     summary = get("analysis/summary", category=category)
+    if "store_rules" in summary:
+        with st.container(border=True):
+            title(
+                "Store-specific policy",
+                "Locked on 16 weeks. This table shows the eight-week base test, before setup and express fees.",
+            )
+            rules = pd.DataFrame(summary["store_rules"])
+            st.caption(
+                f"Cycle service by store policy · {rules.served.sum() / rules.cycles.sum():.1%}. Target · 95%."
+            )
+            st.dataframe(
+                rules[
+                    ["store", "multiplier", "scenario", "lead", "service", "lost", "expired", "cost"]
+                ].round(3),
+                hide_index=True,
+                width="stretch",
+                height=242,
+            )
+        st.subheader("Common group rule", anchor=False)
+        st.caption(
+            "The remaining charts compare one common multiplier across the group under the selected stress scenario."
+        )
     rows = pd.DataFrame(get("analysis/policies", category=category, phase=phase, scenario=scenario))
     choice = summary["choices"][0]
     chosen = rows[rows.model.eq(choice["model"]) & rows.multiplier.eq(choice["multiplier"])].iloc[0]
@@ -329,7 +379,8 @@ def inventory():
             )
     with st.container(border=True):
         title(
-            "Store decisions", "Standard scenario on the test weeks only. Changes use the 1× reference."
+            "Group rule by store",
+            "Standard scenario on the test weeks only. Changes use the 1× reference.",
         )
         stores = pd.DataFrame(summary["stores"])
         table = pd.DataFrame(

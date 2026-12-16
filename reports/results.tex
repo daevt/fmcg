@@ -1,7 +1,7 @@
-\newcommand{\BARoleWork}{TV1 & Data Engineer & Simulate supply and demand, document fields, clean the data and reconcile the stock ledger. & 02, 03, 06, 13 \\
-TV2 & Data Analyst & Define KPIs, decompose seasonality, explain charts and compare store-level costs, shortages and waste. & 01, 04, 05, 15 \\
-TV3 & ML Engineer\newline Modeling & Design features, train and tune forecasts, and convert predictions into orders. & 07, 09, 10 \\
-TV4 & ML Engineer\newline Evaluation & Design backtests, measure errors, calibrate prediction intervals and evaluate inventory rules. & 08, 11, 12, 14 \\
+\newcommand{\BARoleWork}{TV1 & Data Engineer & Simulate supply and demand, document fields, clean the data and reconcile the stock ledger. & 02, 03, 06, 13, 18 \\
+TV2 & Data Analyst & Define KPIs, decompose seasonality, explain charts and compare store-level costs, shortages and waste. & 01, 04, 05, 15, 22 \\
+TV3 & ML Engineer\newline Modeling & Design features, train and tune forecasts, and convert predictions into orders. & 07, 09, 10, 19 \\
+TV4 & ML Engineer\newline Evaluation & Design backtests, measure errors, calibrate prediction intervals and evaluate inventory rules. & 08, 11, 12, 14, 20, 21 \\
 TV5 & MLOps Lead & Test the API and dashboard, manage deployment, monitor drift and plan rollback. & 00, 16, 17 \\}
 \newcommand{\BARoleTalk}{TV1 & 4, 5, 7 & TV4 & \texttt{role-data-engineer} \\
 TV2 & 1, 2, 3, 6, 15 & TV1 & \texttt{role-data-analyst} \\
@@ -50,7 +50,7 @@ Short life & 36.5\% & 3,426.13 & 3.840 & 892 \\}
 2014-11-28 & 40,612 & 2014-11-28 & 560 \\}
 \newcommand{\BAFeatureSize}{508,200}
 \newcommand{\BAWinner}{LightGBM}
-\newcommand{\BARelease}{7f65e2def34a046b}
+\newcommand{\BARelease}{2f6e339e27e59af4}
 \newcommand{\BAParams}{a learning rate of 0.07, 31 leaves, a minimum of 50 observations per leaf and 300 rounds}
 \newcommand{\BAPromoMAE}{75.0}
 \newcommand{\BANormalMAE}{43.6}
@@ -113,6 +113,62 @@ Weekly repetition & 164,679 & 58,696 & 44.4\% & 695,271 \\}
 \newcommand{\BAGoalNote}{The overall rate hides a difference. Long-life goods reached 94.4\% and short-life goods reached 96.9\%.}
 \newcommand{\BAExpiryCase}{Among the 20 short-life series, unmet demand fell in 12 stores, but cost rose in 14. Store 872 alone discarded 1,183 more units while avoiding only 71 missed units. Its simulated cost increased by 5,654.}
 \newcommand{\BAPilotAction}{A small controlled trial is warranted at the selected site.}
+\newcommand{\BASignedCount}{28}
+\newcommand{\BACells}{28}
+\newcommand{\BAWithinBand}{0}
+\newcommand{\BAMinCoverage}{88.9\%}
+\newcommand{\BAMaxCoverage}{99.9\%}
+\newcommand{\BABandScores}{LightGBM & Original & 97.4\% & 407.9 & 439.3 \\
+LightGBM & Selected & 97.4\% & 407.9 & 439.3 \\
+Weekly repetition & Original & 91.9\% & 894.0 & 1150.6 \\
+Weekly repetition & Selected & 92.8\% & 928.7 & 1150.4 \\}
+\newcommand{\BASolver}{Long life & 304 & 305/320 & 0 & 0 & Yes \\
+Short life & 304 & 300/320 & 2,810 & 2,996 & No \\}
+\newcommand{\BAPortfolios}{Long life & Reference & 151/160 & 94.4\% & 1,950 & 0 & 68,567 \\
+Long life & Group & 151/160 & 94.4\% & 1,950 & 0 & 68,567 \\
+Long life & Store & 151/160 & 94.4\% & 2,436 & 0 & 69,577 \\
+Short life & Reference & 140/160 & 87.5\% & 6,852 & 2,422 & 75,985 \\
+Short life & Group & 155/160 & 96.9\% & 918 & 5,142 & 85,936 \\
+Short life & Store & 145/160 & 90.6\% & 3,153 & 2,303 & 70,051 \\}
+\newcommand{\BAPortfolioCost}{139,627.92}
+\newcommand{\BAPortfolioService}{92.5\%}
+\newcommand{\BAPortfolioServed}{296}
+\newcommand{\BAAvoided}{3,213}
+\newcommand{\BAWasteSaved}{119}
+\newcommand{\BAStressPortfolio}{Base & 5,589 & 2,303 & 92.5\% & 139,627.92 \\
+Delivery delay & 7,774 & 2,199 & 92.8\% & 143,220.88 \\
+Double penalty & 5,589 & 2,303 & 92.5\% & 150,805.92 \\}
+\newcommand{\BAWeeklyRange}{Long life & Reference & +1,010 & -78 & +3,033 \\
+Long life & Group & +1,010 & -78 & +3,033 \\
+Short life & Reference & -5,934 & -12,662 & -400 \\
+Short life & Group & -15,885 & -27,934 & -3,775 \\}
+\newcommand{\BADraws}{2,000}
+\newcommand{\BAGross}{4,923.62}
+\newcommand{\BASetup}{9,000.00}
+\newcommand{\BANet}{-4,076.38}
+\newcommand{\BAExpressCap}{102.58}
+\newcommand{\BAPenaltyCap}{0.47}
+\newcommand{\BASetupCap}{273.53}
+\newcommand{\BACheapExpress}{8.83}
+\newcommand{\BAROI}{-45.3\%}
+\newcommand{\BAChanged}{18}
+\newcommand{\BAEarlyOrders}{48}
+\newcommand{\BAInvestments}{250 & 4,500.00 & 4,923.62 & 423.62 & 9.4\% \\
+500 & 9,000.00 & 4,923.62 & -4,076.38 & -45.3\% \\
+1,000 & 18,000.00 & 4,923.62 & -13,076.38 & -72.6\% \\}
+\newcommand{\BASiteReview}{Store 733 qualified on the earlier weeks. Across both groups in the later period, unfilled demand changed from 737 to 28 units. Fully served cycles changed from 14 to 15 out of 16. Gross savings were 496.16. After one setup charge of 500.00, the net result was -3.84 before any premium on 8 early orders.}
+\newcommand{\BAPilotGroups}{Long life & 1.5 & 7 to 7 & 84 to 0 & 0 to 0 & -341.74 \\
+Short life & 2 & 3 to 2 & 653 to 28 & 0 to 0 & 837.90 \\}
+\newcommand{\BALabels}{2,520}
+\newcommand{\BADelayed}{2,440}
+\newcommand{\BAUpdateCut}{26 June 2015}
+\newcommand{\BAUpdateGain}{1.7\%}
+\newcommand{\BATrialStatus}{retain}
+\newcommand{\BARollback}{matched}
+\newcommand{\BATrialRows}{12,320}
+\newcommand{\BATrialCycles}{160}
+\newcommand{\BATrial}{Champion & 51.52 & 8.03 & 90.6\% & 114,342.32 \\
+Challenger & 50.64 & 7.90 & 91.2\% & 112,413.62 \\}
 \newcommand{\BAOrderStore}{93}
 \newcommand{\BAOrderLead}{4}
 \newcommand{\BAOrderPeriod}{11}

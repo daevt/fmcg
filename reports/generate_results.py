@@ -373,6 +373,214 @@ def policies():
     )
 
 
+def money(value):
+    return "--" if pd.isna(value) else f"{value:,.2f}"
+
+
+def updated_intervals():
+    spec = read("model_manifest")
+    if spec.get("profile", "research") != "research":
+        raise ValueError("Build the research report from the private analytical profile")
+    champion = spec["champion"]
+    selected = csv("interval_selection")
+    test = csv("interval_comparison")
+    original = selected[selected.model.eq(champion)]
+    val("SignedCount", int(original.method.eq("original").sum()))
+    val("Cells", len(original))
+    val("WithinBand", int(original.within_target.sum()))
+    weekly = csv("interval_stability")
+    stable = weekly[weekly.model.eq(champion) & weekly.variant.eq("selected")]
+    val("MinCoverage", pct(stable.interval_coverage.min()))
+    val("MaxCoverage", pct(stable.interval_coverage.max()))
+    rows(
+        "BandScores",
+        [
+            (
+                method(r.model),
+                r.variant.capitalize(),
+                pct(r.interval_coverage),
+                f"{r.mean_width:.1f}",
+                f"{r.interval_score:.1f}",
+            )
+            for r in test.sort_values(["model", "variant"]).itertuples()
+        ],
+    )
+
+
+def optimized_policies():
+    solver = csv("store_solver")
+    rows(
+        "Solver",
+        [
+            (
+                group(r.category),
+                number(r.required_served),
+                f"{r.served}/{r.cycles}",
+                number(r.expired),
+                number(r.expiry_cap),
+                "Yes" if r.target_feasible else "No",
+            )
+            for r in solver.itertuples()
+        ],
+    )
+    policies = csv("store_policy_summary")
+    later = policies[policies.phase.eq("test")]
+    base = later[later.stress.eq("base")]
+    plan = base[base.policy.eq("store")]
+    rows(
+        "Portfolios",
+        [
+            (
+                group(r.category),
+                label,
+                f"{r.served}/{r.cycles}",
+                pct(r.service),
+                number(r.lost),
+                number(r.expired),
+                number(r.cost),
+            )
+            for category in sorted(base.category.unique())
+            for key, label in [("reference", "Reference"), ("category", "Group"), ("store", "Store")]
+            for r in base[base.category.eq(category) & base.policy.eq(key)].itertuples()
+        ],
+    )
+    val("PortfolioCost", money(plan.cost.sum()))
+    val("PortfolioService", pct(plan.served.sum() / plan.cycles.sum()))
+    val("PortfolioServed", number(plan.served.sum()))
+    comparison = base[base.policy.eq("reference")]
+    val("Avoided", number(comparison.lost.sum() - plan.lost.sum()))
+    val("WasteSaved", number(comparison.expired.sum() - plan.expired.sum()))
+    response = later[later.policy.eq("store")].groupby("stress").sum(numeric_only=True)
+    rows(
+        "StressPortfolio",
+        [
+            (name, number(r.lost), number(r.expired), pct(r.served / r.cycles), money(r.cost))
+            for stress, name in [
+                ("base", "Base"),
+                ("delay", "Delivery delay"),
+                ("penalty", "Double penalty"),
+            ]
+            for r in [response.loc[stress]]
+        ],
+    )
+    boot = csv("store_bootstrap")
+    paired = boot[boot.metric.eq("cost")]
+    rows(
+        "WeeklyRange",
+        [
+            (
+                group(r.category),
+                "Reference" if r.comparator == "reference" else "Group",
+                f"{r.delta:+,.0f}",
+                f"{r.p025:+,.0f}",
+                f"{r.p975:+,.0f}",
+            )
+            for r in paired.itertuples()
+        ],
+    )
+    val("Draws", number(boot.draws.unique().item()))
+
+
+def financial_case():
+    totals = csv("financial_totals")
+    pool = totals[totals.phase.eq("test") & totals.policy.eq("store")].set_index("investment")
+    row = pool.loc[500]
+    if abs(row.cost - float(macros["PortfolioCost"].replace(",", ""))) > 0.01:
+        raise ValueError("Financial scenario does not match the selected operating policy")
+    for name, value in {
+        "Gross": row.gross,
+        "Setup": row.invested,
+        "Net": row.net,
+        "ExpressCap": row.max_express_fee,
+        "PenaltyCap": row.break_even_shortage,
+        "SetupCap": row.gross / row.changed_stores if row.changed_stores else None,
+        "CheapExpress": pool.loc[250, "max_express_after_investment"],
+    }.items():
+        val(name, money(value))
+    val("ROI", pct(row.roi) if pd.notna(row.roi) else "--")
+    val("Changed", number(row.changed_stores))
+    val("EarlyOrders", number(row.express_orders))
+    rows(
+        "Investments",
+        [
+            (
+                number(fee),
+                money(r.invested),
+                money(r.gross),
+                money(r.net),
+                pct(r.roi) if pd.notna(r.roi) else "--",
+            )
+            for fee, r in pool.sort_index().iterrows()
+        ],
+    )
+    details = csv("finance")
+    site = details[
+        details.phase.eq("test")
+        & details.policy.eq("store")
+        & details.investment.eq(500)
+        & details.pilot
+    ]
+    if site.empty:
+        val(
+            "SiteReview",
+            "No site qualified in the selection period. Retain the current rule and investigate delays before considering a trial.",
+        )
+    else:
+        store = int(site.store.unique().item())
+        if len(site) != 2:
+            raise ValueError("The pilot review requires both categories")
+        val(
+            "SiteReview",
+            (
+                f"Store {store} qualified on the earlier weeks. Across both groups in the later period, "
+                f"unfilled demand changed from {number(site.base_lost.sum())} to {number(site.lost.sum())} units. "
+                f"Fully served cycles changed from {number(site.base_served.sum())} to {number(site.served.sum())} "
+                f"out of {number(site.cycles.sum())}. Gross savings were {money(site.gross.sum())}. "
+                f"After one setup charge of {money(site.invested.sum())}, the net result was "
+                f"{money(site.net.sum())} before any premium on {number(site.express_orders.sum())} early orders."
+            ),
+        )
+    rows(
+        "PilotGroups",
+        [
+            (
+                group(r.category),
+                f"{r.multiplier:g}",
+                f"{r.regular_lead:g} to {r.lead:g}",
+                f"{r.base_lost:g} to {r.lost:g}",
+                f"{r.base_expired:g} to {r.expired:g}",
+                money(r.gross),
+            )
+            for r in site.sort_values("category").itertuples()
+        ],
+    )
+
+
+def challenger_review():
+    challenger = read("model_comparison")
+    calendar = csv("arrival_calendar")
+    if challenger["model_version"] != macros["Release"] or set(calendar.model_version) != {
+        macros["Release"]
+    }:
+        raise ValueError("Monitoring, model comparison and report versions disagree")
+    val("Labels", number(calendar.released.iloc[-1]))
+    val("Delayed", number(calendar.two_days_late.iloc[-1]))
+    val("UpdateCut", pd.Timestamp(challenger["cutoff"]).strftime("%d %B %Y"))
+    val("UpdateGain", pct(challenger["mae_gain"]) if challenger["mae_gain"] is not None else "--")
+    val("TrialStatus", challenger["status"].replace("_", " "))
+    val("Rollback", "matched" if challenger["rollback_verified"] else "failed to match")
+    val("TrialRows", number(challenger["champion"]["n"]))
+    val("TrialCycles", number(challenger["champion"]["cycles"]))
+    rows(
+        "Trial",
+        [
+            (arm.capitalize(), money(r["mae"]), money(r["wape"]), pct(r["service"]), money(r["cost"]))
+            for arm in ("champion", "challenger")
+            for r in [challenger[arm]]
+        ],
+    )
+
+
 def demo():
     settings = read("model_manifest")
     origin = pd.Timestamp("2015-06-05")
@@ -473,6 +681,10 @@ if __name__ == "__main__":
     evidence()
     forecasting()
     policies()
+    updated_intervals()
+    optimized_policies()
+    financial_case()
+    challenger_review()
     demo()
     for name in [
         "eda_trend",

@@ -25,6 +25,8 @@ def example(path, **params):
         "expiry_cost": 1,
     }
     policy = {**metrics, "category": "long_life", "model": "lightgbm", "multiplier": 1.0}
+    if path == "health":
+        return {"profile": "research"}
     if path == "catalog":
         return [key]
     if path == "analysis/summary":
@@ -95,6 +97,9 @@ def example(path, **params):
 
 
 def test_planner_walkthrough(monkeypatch):
+    from dashboard import display
+
+    monkeypatch.setattr(display, "get", example)
     monkeypatch.setattr(planning, "get", example)
     monkeypatch.setattr(monitor, "get", example)
     app = AppTest.from_file(str(APP), default_timeout=30).run()

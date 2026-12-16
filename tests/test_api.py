@@ -140,3 +140,16 @@ def test_evaluation_and_reference_are_different_policies(client, tmp_path):
     assert result["totals"]["cost"] == 15 and result["compare"]["cost"] == 20
     assert len(client.get("/api/analysis/policies").json()) == 2
     assert client.get("/api/analysis/policies?phase=future").status_code == 422
+
+
+def test_what_if_order_is_read_only(client):
+    request = {**KEY, "mode": "order", "stock": 0, "inbound": 0, "pack": 5}
+    original = client.post("/api/what-if", json=request)
+    assert original.status_code == 200
+    baseline = original.json()
+    assert baseline["reference"] == baseline["alternative"]
+    assert baseline["stock"] == baseline["inbound"] == 0
+    larger = client.post("/api/what-if", json={**request, "multiplier": 2}).json()
+    assert larger["delta_quantity"] == 5
+    assert client.post("/api/what-if", json={**request, "lead": 8}).status_code == 422
+    assert client.post("/api/what-if", json=request).json() == baseline

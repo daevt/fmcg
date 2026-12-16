@@ -17,32 +17,95 @@ def csv(name):
     return pd.read_csv(OUT / f"{name}.csv")
 
 
+def investment_case(finance, selection, *, cost=500):
+    """Keep the site fixed across periods. Both product groups share one setup fee."""
+    arm = finance.loc[finance.policy.eq("store") & finance.investment.eq(cost)]
+    initial = arm.loc[arm.phase.eq("selection")]
+    trial = arm.loc[arm.phase.eq("test")]
+    if len(initial) != 40 or len(trial) != 40 or trial.duplicated(["store", "category"]).any():
+        raise ValueError("Incomplete store-level financing evidence")
+    proposed = initial.loc[initial.pilot, "store"].unique()
+    if len(proposed) > 1:
+        raise ValueError("The report requires a single pilot")
+    chosen = int(proposed[0]) if len(proposed) else int(initial.groupby("store").gross.sum().idxmax())
+    sample = trial.loc[trial.store.eq(chosen)]
+    if len(sample) != 2 or not sample.pilot.eq(bool(len(proposed))).all():
+        raise ValueError("The pilot changed during the test")
+    rollout = trial.groupby("store").agg(changed=("changed", "any"), invested=("invested", "sum"))
+    if not rollout.invested.eq(rollout.changed.astype(int) * cost).all():
+        raise ValueError("Setup cost must be charged once per changed store")
+
+    def summary(rows):
+        gross = float(rows.gross.sum())
+        invested = float(rows.invested.sum())
+        net = gross - invested
+        if abs(net - rows.net.sum()) > 0.01:
+            raise ValueError("Net savings do not match the ledger")
+        return {
+            "gross": gross,
+            "net": net,
+            "invested": invested,
+            "roi": net / invested if invested else None,
+        }
+
+    site_rows = selection.loc[selection.policy.eq("store") & selection.store.eq(chosen)]
+    site = {
+        "store": chosen,
+        "pilot": bool(len(proposed)),
+        "less_lost": int((sample.base_lost - sample.lost).sum()),
+        "extra_expiry": int((sample.expired - sample.base_expired).sum()),
+        "served": int(site_rows.served.sum()),
+        "cycles": int(site_rows.cycles.sum()),
+        "expedites": int(site_rows.express_orders.sum()),
+        **summary(sample),
+    }
+    scenarios = []
+    for fee in (250, 500, 1000):
+        subset = finance.loc[
+            finance.policy.eq("store") & finance.investment.eq(fee) & finance.phase.eq("test")
+        ]
+        if len(subset) != 40:
+            raise ValueError("Missing investment scenario")
+        scenarios.append({"fee": fee, **summary(subset)})
+    return site, {
+        "stores": int(rollout.changed.sum()),
+        "cost": cost,
+        "scenarios": scenarios,
+        **summary(trial),
+    }
+
+
+def portfolio():
+    table = csv("store_evaluation").query("stress == 'base' and phase == 'test'")
+    if len(table) != 120 or table.duplicated(["policy", "category", "store"]).any():
+        raise ValueError("Expected three paired inventory rules across 40 series")
+    site, economics = investment_case(csv("finance"), table)
+    totals = table.groupby("policy")[
+        ["cost", "cycles", "served", "expired", "lost", "express_orders"]
+    ].sum()
+    totals["service"] = totals.served / totals.cycles
+    if abs(totals.loc["reference", "cost"] - totals.loc["store", "cost"] - economics["gross"]) > 0.01:
+        raise ValueError("Finance and inventory totals disagree")
+    category = table[table.policy.eq("store")].groupby("category")[["served", "cycles"]].sum()
+    service = (category.served / category.cycles).to_dict()
+    return totals.to_dict("index"), service, site, economics
+
+
 def deck_data():
     source = load("source_manifest")
     model = load("model_manifest")
     best = model["champion"]
-    choices = csv("choices")
-    policies = csv("policies")
-    test = policies.query("phase == 'test' and scenario == 'base'")
-    picked = test.merge(choices[["category", "model", "multiplier"]], validate="one_to_one")
-    reference = test[test.model.eq(best) & test.multiplier.eq(1)]
-    policy_rows = []
-    for category in ["long_life", "short_life"]:
-        before = reference[reference.category.eq(category)].iloc[0].to_dict()
-        after = picked[picked.category.eq(category)].iloc[0].to_dict()
-        policy_rows.append({"before": before, "after": after})
+    if model.get("profile") != "research":
+        raise ValueError("Class results must use the research release")
+    policies, service, site, economics = portfolio()
+    comparison = load("model_comparison")
     monitor = load("monitoring_summary")
-    if monitor["model_version"] != model["version"]:
-        raise ValueError("Monitoring and forecast releases differ")
-    site = load("pilot")
-    if site:
-        pilot = csv("recommendations")
-        selected = pilot[
-            pilot.pilot & pilot.store.eq(site["store"]) & pilot.category.eq(site["category"])
-        ]
-        if len(selected) != 1:
-            raise ValueError("Selection and test records disagree on the proposed pilot site")
-        site = selected.iloc[0].to_dict()
+    if comparison["model_version"] != model["version"] or monitor["model_version"] != model["version"]:
+        raise ValueError("Retraining or monitoring results refer to a different release")
+    intervals = csv("interval_selection")
+    methods = intervals.loc[intervals.model.eq(best), "method"].value_counts().to_dict()
+    audits = csv("interval_comparison")
+    original = audits.loc[audits.model.eq(best) & audits.variant.eq("original")].iloc[0].to_dict()
 
     # A new order is only a simulation. The two requests exercise the same released model.
     key = {
@@ -89,7 +152,13 @@ def deck_data():
         "metrics": csv("test_metrics").to_dict("records"),
         "intervals": csv("test_interval_coverage").loc[lambda t: t.model.eq(best)].to_dict("records"),
         "proxy": csv("sales_proxy_metrics").set_index("candidate").mae.to_dict(),
-        "policies": policy_rows,
+        "policies": policies,
+        "service": service,
+        "economics": economics,
+        "trial": comparison,
+        "methods": methods,
+        "original": original,
+        "solver": csv("store_solver").set_index("category").to_dict("index"),
         "site": site,
         "demo": demo,
     }
