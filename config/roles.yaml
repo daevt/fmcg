@@ -1,0 +1,51 @@
+# Work ownership proposals. The identifiers do not attribute past commits to students.
+TV1:
+  role: Data Engineer
+  branch: codex/role-data-engineer
+  lead: [02-business-data, 03-synthetic-data, 05-data-cleaning]
+  notebooks: [2, 3, 6, 13]
+  tests: [collection, simulation, cleaning, inventory]
+  slides: [4, 5, 7]
+  review: TV4
+  report: "Chapter 2 and sections 4.1, 6.2–6.3"
+  work: "Simulate supply and demand, document fields, clean the data and reconcile the stock ledger."
+TV2:
+  role: Data Analyst
+  branch: codex/role-data-analyst
+  lead: [04-eda, 09-inventory-optimization, 13-report-release]
+  notebooks: [1, 4, 5, 15]
+  tests: [eda, inventory]
+  slides: [1, 2, 3, 6, 15]
+  review: TV1
+  report: "Executive summary, chapters 1, 3 and 8, results in 6.5–6.8, chapter 6 and presentation editor"
+  work: "Define KPIs, decompose seasonality, explain charts and compare store-level costs, shortages and waste."
+TV3:
+  role: ML Engineer — Modeling
+  branch: codex/role-ml-modeling
+  lead: [06-feature-engineering, 07-forecasting]
+  notebooks: [7, 9, 10]
+  tests: [features, selection]
+  slides: [8, 11]
+  review: TV4
+  report: "Sections 4.2, 5.1 and 6.1"
+  work: "Design features, train and tune forecasts, and convert predictions into orders."
+TV4:
+  role: ML Engineer — Evaluation
+  branch: codex/role-ml-evaluation
+  lead: [08-model-evaluation]
+  notebooks: [8, 11, 12, 14]
+  tests: [features, evaluation, inventory]
+  slides: [9, 10, 12]
+  review: TV2
+  report: "Sections 4.3, 5.2–5.4, 6.4 and methods in 6.5–6.7"
+  work: "Design backtests, measure errors, calibrate prediction intervals and evaluate inventory rules."
+TV5:
+  role: MLOps Lead
+  branch: codex/role-mlops
+  lead: [01-foundation, 10-api, 11-dashboard, 12-monitoring-deployment]
+  notebooks: [0, 16, 17]
+  tests: [foundation, api, dashboard, deployment, monitoring]
+  slides: [13, 14]
+  review: TV3
+  report: "Chapter 7, reproducibility appendix and live demonstration"
+  work: "Test the API and dashboard, manage deployment, monitor drift and plan rollback."
