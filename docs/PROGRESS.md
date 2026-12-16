@@ -8,3 +8,4 @@ Follow `git log --first-parent --oneline codex/ba-main` for accepted changes. Ea
 | codex/02-business-data | select stores using the development calendar and define business KPIs | Checked locally |
 | codex/03-synthetic-data | generate two product groups and audit the supply assumptions | Checked locally |
 | codex/04-eda | diagnose seasonality, promotions and variation across stores | Checked locally |
+| codex/05-data-cleaning | reconcile calendar gaps and distinguish censored sales | Checked locally |
