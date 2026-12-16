@@ -14,3 +14,4 @@ Follow `git log --first-parent --oneline codex/ba-main` for accepted changes. Ea
 | codex/08-model-evaluation | calibrate daily uncertainty and save the fitted forecasting package | Checked locally |
 | codex/09-inventory-optimization | simulate lot expiry and select replenishment policies before evaluation | Checked locally |
 | codex/10-api | serve model predictions and stock decisions through FastAPI | Checked locally |
+| codex/11-dashboard | present business and planning views in Streamlit | Checked locally |
