@@ -16,11 +16,11 @@ def test_assignment_coverage():
     for code, m in mapping.items():
         assert m["review"] in mapping and m["review"] != code
         assert all((ROOT / "tests" / f"test_{t}.py").is_file() for t in m["tests"])
-    for key, expected in [("notebooks", range(20)), ("slides", range(1, 16))]:
+    for key, expected in [("notebooks", range(22)), ("slides", range(1, 16))]:
         assert Counter(i for m in mapping.values() for i in m[key]) == Counter(expected)
     assert Counter(int(b[:2]) for m in mapping.values() for b in m["lead"]) == Counter(range(1, 14))
     actual = {int(p.name[:2]) for p in (ROOT / "notebooks").glob("*.ipynb")}
-    assert actual == set(range(20))
+    assert actual == set(range(22))
 
     checks = {f"test_{name}.py" for m in mapping.values() for name in m["tests"]}
     assert checks == {p.name for p in (ROOT / "tests").glob("test_*.py")} - {"test_responsibilities.py"}
