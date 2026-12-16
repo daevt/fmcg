@@ -3,8 +3,8 @@ TV1:
   role: Data Engineer
   branch: codex/role-data-engineer
   lead: [02-business-data, 03-synthetic-data, 05-data-cleaning]
-  notebooks: [2, 3, 6, 13]
-  tests: [collection, simulation, cleaning, inventory]
+  notebooks: [2, 3, 6, 13, 18]
+  tests: [collection, simulation, cleaning, inventory, replay_data]
   slides: [4, 5, 7]
   review: TV4
   report: "Chapter 2 and sections 4.1, 6.2–6.3"

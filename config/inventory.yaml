@@ -3,5 +3,6 @@ multipliers: [0, 0.5, 1, 1.5, 2]
 holding: 0.02
 scenarios:
   base: {delay: 0, penalty: 2}
+  express: {delay: -1, penalty: 2}
   delay: {delay: 1, penalty: 2}
   penalty: {delay: 0, penalty: 4}

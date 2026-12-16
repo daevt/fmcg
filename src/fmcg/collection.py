@@ -116,6 +116,15 @@ def collect(raw=RAW, out=OUT, count=None, seed=None):
         "date_end": str(panel.date.max().date()),
         "rows": len(panel),
     }
+    manifest["profile"] = "research"
+    if (raw / "synthetic.json").is_file():
+        from .demo_source import SEED, hashes
+
+        if hashes() != manifest["sha256"]:
+            raise ValueError("Synthetic inputs do not match generator")
+        manifest.update(
+            source="Synthetic Demo Data", url="local generator", profile="demo", demo_seed=SEED
+        )
     out.mkdir(parents=True, exist_ok=True)
     cohort.to_csv(out / "selected_stores.csv", index=False)
     profile.to_csv(out / "source_profile.csv", index=False)

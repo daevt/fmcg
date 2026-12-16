@@ -209,7 +209,9 @@ def simulate():
                 raise ValueError("Missing policy dates")
             for model in models:
                 for scenario, settings in opts["scenarios"].items():
-                    lead = min(7, int(days[0].lead_time_days) + settings["delay"])
+                    if scenario == "express" and category != "short_life":
+                        continue
+                    lead = max(1, min(7, int(days[0].lead_time_days) + settings["delay"]))
                     for k in opts["multipliers"]:
                         output = replay(
                             state,
