@@ -1,0 +1,32 @@
+.block-container { max-width: 1440px; padding: 3.2rem 4.2vw 3.4rem; }
+[data-testid="stHeader"] { background: transparent; height: 2.8rem; }
+[data-testid="stMain"] { font-variant-numeric: tabular-nums; }
+h1 { font-size: 2.05rem !important; letter-spacing: -.045em; line-height: 1.16 !important; padding: .7rem 0 .2rem !important; }
+h3 { font-size: 1.1rem !important; letter-spacing: -.018em; padding-top: .1rem !important; }
+[data-testid="stCaptionContainer"] p { color: #526980; line-height: 1.45; }
+[data-testid="stVerticalBlockBorderWrapper"], [data-testid="stVerticalBlock"][data-border="true"],
+[data-testid="stMetric"], [data-testid="stExpander"] { background: #fff; border-color: #DCE5EC; border-radius: .8rem; }
+[data-testid="stMetric"] { padding: .95rem 1.15rem; }
+[data-testid="stMetricLabel"] p { color: #415B72; font-weight: 500; }
+[data-testid="stMetricValue"] { letter-spacing: -.045em; font-weight: 600; font-size: clamp(1.48rem, 2.25vw, 2.15rem); }
+[data-testid="stSegmentedControl"] button { font-weight: 500; }
+.st-key-navigation [data-testid="stButtonGroup"] { display: flex; flex-wrap: wrap; gap: .3rem; }
+.st-key-navigation button { padding: .6rem 1rem; min-height: 2.9rem; border-radius: .55rem !important; }
+.st-key-navigation button p { font-size: .92rem; font-weight: 560; }
+.brand { display: flex; align-items: center; gap: .8rem; color: #122D46; }
+.brand b { letter-spacing: -.05em; font-size: 1.28rem; }
+.brand span { border-left: 1px solid #C4D2DF; padding-left: .8rem; color: #4B657B; }
+.brand small { margin-left: auto; color: #06685F; background: #E2F4EF; padding: .32rem .75rem; border-radius: 2rem; font-weight: 600; }
+.insight { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 1.9rem; color: #fff;
+    border-radius: .85rem; padding: 1.2rem 1.4rem; background: #13324B; }
+.insight strong { color: #89E4D0; font-size: .77rem; letter-spacing: .105em; text-transform: uppercase; }
+.insight span { line-height: 1.48; font-size: 1rem; }
+@media(max-width: 840px) {
+    .block-container { padding: 2.8rem 1rem 2.5rem; }
+    .brand small { display: none; }
+    .brand span { font-size: .87rem; }
+    .insight { grid-template-columns: 1fr; gap: .35rem; padding: 1rem; }
+    .st-key-navigation button { min-height: 2.1rem; padding: .3rem .55rem; }
+    .st-key-navigation button p { font-size: .82rem; }
+    h1 { font-size: 1.7rem !important; }
+}
