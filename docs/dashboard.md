@@ -1,11 +1,28 @@
-# Planner walkthrough
+# Using the seven planning views
 
-Open the API first. From the repository root run `uv run python -m streamlit run dashboard/app.py`. Set `FMCG_API_URL` to change the default backend at `http://127.0.0.1:8000/api`. Only the Streamlit process makes API calls.
+Visit the [public synthetic demo](https://fmcg-planning-demo.onrender.com/) or launch a local instance.
 
-1. **Executive Overview.** Check the selected policy against 95% cycle service. Identify the store and product group with the largest shortage. Read the cost breakdown before discussing savings.
-2. **Demand Analysis.** Filter to the selected store and product group. Compare demand with realized sales, flag open-day stockouts and examine the weekday profile on promotion days.
-3. **Demand Forecasting.** Choose a planning date, open the stock constraints and compare the 14-day recommendation with the one-day view. Raise on-hand units, change the case size and compare with the same POST body in the API documentation.
-4. **Inventory Optimization.** Check cost and service at the chosen multiplier. Try longer delivery and higher shortage costs. Selections stay fixed. The store action table always describes the base test.
-5. **Model Monitoring.** Compare normal and stress replays for the same series and horizon. Move the cutoff to see when there is enough evidence to trigger a review. This view requires the monitoring stage.
+Run `uv run python tools/demo.py --bundle` from the checkout root for the local research archive or `uv run python tools/demo.py --demo` for the independent synthetic archive. See [packaging](deployment.md) first. Open [Streamlit](http://127.0.0.1:8501) and verify the banner against [API health](http://127.0.0.1:8000/api/health).
 
-The operational chart uses historical dates. Every purchase recommendation is a simulation. No order is submitted.
+| Banner | Source | Use |
+|---|---|---|
+| Historical simulation | The research scenario derives simulated product volumes from store turnover. | Reproduce the report with the local archive. |
+| Synthetic Demo Data | An independent generator creates stores 9001–9020 and their operating histories. | Demonstrate the workflow using the isolated export. |
+
+## From a shortage to a decision
+
+1. **Executive Overview** — Read the store policy’s cycle service against 95%. This measures weekly cycles without a shortage. Demand filled weights every unit. Compare the 1× reference, product group and store policies on the same eight weeks. Headline costs cover holding, shortages and expiry. Pick a store and group from Shortage hotspots.
+2. **Demand Analysis** — Select that store and product group. Compare weekly demand and sales limited by stock. The stockout rate uses open days. Imputed labels are excluded. Promotion comparisons describe observed patterns and do not establish causality.
+3. **Demand Forecasting** — Select a planning date. Expand Stock and ordering constraints and change case size, stock or capacity. Blank stock and inbound use the historical simulation. Zero explicitly clears a balance. Switch Days shown between 1 and 14. The order still protects lead time plus seven days. Daily prediction bounds and the cumulative safety buffer serve different purposes.
+4. **Inventory Optimization** — Read the store-specific policy table for the base test. Under Common group rule compare Standard, Slower delivery and Costlier shortages. Period and Scenario change the group charts. Both store tables stay on the standard eight-week test. The rules were chosen in the earlier 16 weeks.
+5. **Financial Analysis** — Compare By store and By product group. Adjust the shortage, holding, write-off, express and setup charges. Setup is charged once per changed store. Gross savings include recurring fees. Net savings deduct setup. ROI is unavailable when setup spending is zero. Download comparison exports the filtered store table. The original pilot shortlist remains fixed when fees change.
+6. **What-if Simulator** — Policy simulation reprices an eight-week replay for one store and group. Try delivery one day earlier for short-life goods or one day later for either group. Order simulation uses one planning date and the frozen model. Change the safety stock multiplier and new shipment lead time while keeping current inventory and existing deliveries fixed. The trial order changes without submitting a purchase.
+7. **Model Monitoring** — Choose the forecast horizon and compare Recorded, Late labels and Demand shock at the same cutoff. Each selection opens on the final date. Reset returns to the first eligible target. Play advances one calendar day every two seconds. Pause, Next day or Actuals available through lets you inspect a specific release. Review unmatched labels, rolling errors, alert episodes and category-level drift. The challenger comparison becomes available after its evaluation window closes. A review requires a human decision.
+
+## Running checks
+
+Use `uv run python tools/demo.py --check --bundle` for research or `uv run python tools/demo.py --check --demo` for the synthetic package. Stop the previous server first or supply different ports, for example `--api 18049 --ui 18549`. These checks exercise HTTP and all seven views using Streamlit AppTest. An external deployment also needs a browser check through its own URL.
+
+To start only the UI, run `uv run python -m streamlit run dashboard/app.py` after starting [FastAPI](api.md). Set `FMCG_API_URL` in the Streamlit process to override `http://127.0.0.1:8000/api`. The browser communicates with Streamlit and the Streamlit server calls the API.
+
+See the [five-minute script](DEMO.md) and [monitoring response guide](monitoring.md).

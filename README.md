@@ -1,6 +1,10 @@
 # FMCG demand planning
 
-How much should a store order each week when additional stock could prevent a shortage or expire? This local Business Analytics project models two categories at 20 Rossmann stores. It includes 18 notebooks, a fitted forecasting API, five Streamlit views, matched inventory experiments and monitoring.
+[Live synthetic demo](https://fmcg-planning-demo.onrender.com/) · [Swagger](https://fmcg-planning-demo.onrender.com/api/docs) · [Deployment checks](docs/deployment.md) · [Kết quả kinh doanh V2](docs/V2.md)
+
+The public app runs on a free instance. A cold start can take a minute or more. Its model uses independently generated data for stores 9001–9020. Use the local research profile to reproduce the report.
+
+How much should a store order each week when additional stock could prevent a shortage or expire? This local Business Analytics project models two categories at 20 Rossmann stores. It includes 24 notebooks, a fitted forecasting API, seven Streamlit views, matched inventory experiments and monitoring.
 
 **[Phân công 5 vai trò](docs/TEAM.md)** · [Nền tảng cần chuẩn bị](docs/PLATFORMS.md) · [Branch history](docs/PROGRESS.md) · [Submission checklist](docs/SUBMISSION.md) · [Report](reports/FMCG.pdf) · [Slides](reports/FMCG.pptx) · [Demo script](docs/DEMO.md)
 
@@ -14,7 +18,7 @@ Open the independent worktree on `codex/ba-main` in VS Code. In PowerShell, from
 .venv\Scripts\python.exe tools/demo.py
 ```
 
-The process starts [Streamlit](http://127.0.0.1:8501) and [FastAPI docs](http://127.0.0.1:8000/api/docs) on loopback. Use Ctrl+C to stop both. Choose different ports with `--api 18049 --ui 18549` if needed. Run with `--check` to exercise the HTTP endpoints and all five views, then stop automatically.
+The process starts [Streamlit](http://127.0.0.1:8501) and [FastAPI docs](http://127.0.0.1:8000/api/docs) on loopback. Use Ctrl+C to stop both. Choose different ports with `--api 18049 --ui 18549` if needed. Run with `--check` to exercise the HTTP endpoints and all seven views, then stop automatically.
 
 ## Rebuild from source
 
@@ -24,7 +28,7 @@ Prepare Git, [uv](https://docs.astral.sh/uv/), Python 3.12 and VS Code with Pyth
 $env:UV_CACHE_DIR = Join-Path (Get-Location) '.cache/uv'
 uv sync --frozen
 $env:PYTEST_DEBUG_TEMPROOT = Join-Path (Get-Location) '.cache'
-uv run python tools/run_notebooks.py 0 17
+uv run python tools/run_notebooks.py 0 23
 uv run pytest -q
 uv run ruff check .
 uv run python deploy/prepare.py
@@ -42,6 +46,9 @@ The pure test suite uses synthetic fixtures. The full pipeline uses the local Ka
 | 11–12 | Forecast evaluation and calibration | test_metrics.csv, best_model, safety_stock.csv |
 | 13–15 | Stock ledger, policy selection, business decision | policies.csv, recommendations.csv, pilot.json |
 | 16–17 | [API](docs/api.md) checks and [monitoring](docs/monitoring.md) | monitoring_summary.json, versioned issued and actual data |
+| 18–19 | Simulated arrivals and model retraining | arrival_calendar.csv, model_comparison.json |
+| 20–21 | Interval comparison and constrained store policies | interval_selection.csv, store_solver.csv, store_policy_summary.csv |
+| 22–23 | Financial sensitivity and dated monitoring checks | financial_totals.csv, financial_pilot.json, monitoring |
 
 ## Read the results
 
@@ -49,12 +56,12 @@ The weekly policy experiment runs 16 selection weeks and eight test weeks. It co
 
 ## Work by role
 
-Use `uv run python tools/check_role.py TV1 --list` to see one person's notebooks, presentation parts and reviewer. Omit `--list` for role-specific tests. TV1 through TV5 each have a local branch based on the same accepted release. Start new work on the appropriate role branch. Review changes and merge with `--no-ff` into `codex/ba-main`. The numbered feature branches preserve their tested milestones. The original `master` belongs to the separate reference history.
+Use `uv run python tools/check_role.py TV1 --list` to see one person's notebooks, presentation parts and reviewer. Omit `--list` for role-specific tests. The five local role branches were integrated in dependency order. Before starting a new change, update the relevant role branch from the accepted main release. Review changes and merge with `--no-ff` into `codex/ba-main`. The numbered feature branches preserve their tested milestones. The original `master` belongs to the separate reference history.
 
 ## Rebuild the deliverables
 
-Run `uv run python reports/generate_results.py` after notebook 17 and compile with `tectonic reports/FMCG.tex`. The tracked TeX, result macros and report figures also allow recompilation without rerunning the notebooks. The slide builder requires Node.js and the bundled `@oai/artifact-tool` module. Set `RUNTIME_NODE_MODULES` to the containing node_modules directory and run `node reports/build_slides.mjs - artifacts/rebuilt.pptx`. See the source header for optional validation helpers.
+Run `uv run python reports/generate_results.py` after notebook 23 and compile with `tectonic reports/FMCG.tex`. The tracked TeX, result macros and report figures also allow recompilation without rerunning the notebooks. The slide builder requires Node.js and the bundled `@oai/artifact-tool` module. Set `RUNTIME_NODE_MODULES` to the containing node_modules directory and run `node reports/build_slides.mjs - artifacts/rebuilt.pptx`. See the source header for optional validation helpers.
 
 ## Deployment status
 
-The release is local. No public endpoint, remote GitHub repository or completed cloud test is implied. Follow [deployment instructions](docs/deployment.md) for the private release bundle, Docker, Nginx and Render. Do not publish raw Kaggle files, credentials, notebook outputs or the private release archive.
+The independent demo runs on Render from the private `daevt/fmcg` repository. The research history remains local. Follow [deployment instructions](docs/deployment.md) for the private release bundle, Docker, Nginx and Render. Do not publish raw Kaggle files, credentials, notebook outputs or the private release archive.

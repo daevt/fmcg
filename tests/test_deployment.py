@@ -8,6 +8,7 @@ import pandas as pd
 import pytest
 
 from deploy.prepare import PANEL, STATIC, prepare
+from fmcg.demo_source import hashes
 
 
 def test_release_minimizes_data_and_rejects_wrong_version(tmp_path):
@@ -18,10 +19,25 @@ def test_release_minimizes_data_and_rejects_wrong_version(tmp_path):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("fixture", encoding="utf-8")
     (artifact / "model_manifest.json").write_text(json.dumps({"version": version}), encoding="utf-8")
+    (artifact / "source_manifest.json").write_text("{}", encoding="utf-8")
+    (artifact / "model_comparison.json").write_text(
+        json.dumps({"model_version": version}), encoding="utf-8"
+    )
+    pd.DataFrame(
+        {
+            "store": 1,
+            "category": "long_life",
+            "horizon": 1,
+            "lag_1": [1, 2],
+            "origin": pd.to_datetime(["2014-05-01", "2015-06-01"]),
+        }
+    ).to_parquet(artifact / "features.parquet")
     (artifact / "extra_file.csv").write_text("must remain private", encoding="utf-8")
     monitor = artifact / "monitoring" / version
     monitor.mkdir(parents=True)
-    pd.DataFrame({"model_version": [version]}).to_parquet(monitor / "issued.parquet", index=False)
+    pd.DataFrame({"model_version": [version], "origin": [pd.Timestamp("2015-06-01")]}).to_parquet(
+        monitor / "issued.parquet", index=False
+    )
     pd.DataFrame({"data": [1]}).to_parquet(monitor / "actuals.parquet", index=False)
     (monitor / "reference.csv").write_text("category,horizon,mae", encoding="utf-8")
     pd.DataFrame([{**dict.fromkeys(PANEL, 1), "raw_revenue": 1234}]).to_parquet(
@@ -35,6 +51,24 @@ def test_release_minimizes_data_and_rejects_wrong_version(tmp_path):
         assert "best_model/model.joblib" in bundle.namelist()
         panel = pd.read_parquet(io.BytesIO(bundle.read("cleaned_panel.parquet")))
         assert panel.columns.tolist() == PANEL
-    pd.DataFrame({"model_version": ["wrong"]}).to_parquet(monitor / "issued.parquet", index=False)
+    with pytest.raises(ValueError, match="profiles"):
+        prepare(artifact, output, demo=True)
+    (artifact / "model_manifest.json").write_text(json.dumps({"version": version, "profile": "demo"}))
+    with pytest.raises(ValueError, match="profiles"):
+        prepare(artifact, output, demo=True)
+    (artifact / "source_manifest.json").write_text(
+        json.dumps({"profile": "demo", "source": "synthetic"})
+    )
+    with pytest.raises(ValueError, match="synthetic generator"):
+        prepare(artifact, output, demo=True)
+    (artifact / "source_manifest.json").write_text(json.dumps({"profile": "demo", "sha256": hashes()}))
+    assert prepare(artifact, output, demo=True)["profile"] == "demo"
+    with ZipFile(output) as bundle:
+        assert f"monitoring/{version}/lag_sample.parquet" in bundle.namelist()
+        assert "source_manifest.json" not in bundle.namelist()
+        assert "features.parquet" not in bundle.namelist()
+    pd.DataFrame({"model_version": ["wrong"], "origin": [pd.Timestamp("2015-06-01")]}).to_parquet(
+        monitor / "issued.parquet", index=False
+    )
     with pytest.raises(ValueError, match="do not match"):
-        prepare(artifact, output)
+        prepare(artifact, output, demo=True)

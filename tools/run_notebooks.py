@@ -12,6 +12,8 @@ from fmcg.paths import OUT, ROOT
 
 
 def run(first, last):
+    if not 0 <= first <= last <= 23:
+        raise ValueError("Use a notebook range within 00–23")
     output = OUT / "executed"
     output.mkdir(parents=True, exist_ok=True)
     os.environ["PYTHONPATH"] = os.pathsep.join([str(ROOT / "src"), str(ROOT)])
@@ -31,6 +33,6 @@ def run(first, last):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("first", type=int, nargs="?", default=0)
-    parser.add_argument("last", type=int, nargs="?", default=17)
+    parser.add_argument("last", type=int, nargs="?", default=23)
     args = parser.parse_args()
     run(args.first, args.last)

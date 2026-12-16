@@ -46,7 +46,7 @@
 \end{titlepage}
 \pagenumbering{roman}
 \hypersetup{pageanchor=true}
-\begingroup\setlength{\parskip}{0pt}\renewcommand{\baselinestretch}{0.96}\fontsize{10}{11.2}\selectfont\tableofcontents\endgroup
+\begingroup\setlength{\parskip}{0pt}\renewcommand{\baselinestretch}{0.88}\fontsize{10}{11.1}\selectfont\tableofcontents\endgroup
 \clearpage
 \begingroup\small\setlength{\parskip}{0pt}\listoffigures\listoftables\endgroup
 \clearpage
@@ -489,8 +489,8 @@ At the assumed setup cost of 500 per changed store, the eight-week net result of
 
 \appendix
 \chapter{Evidence and reproducibility}
-\section{Local release}
-This independent reference implementation was prepared with AI assistance. Course submissions require team-authored code. The private research profile contains Rossmann-derived inputs. A separate demonstration profile generates synthetic source files independently. Its forecasts and store IDs cannot reproduce the research estimates. A public release requires a separate external availability check.
+\section{Research and demonstration releases}
+This independent reference implementation was prepared with AI assistance. Course submissions require team-authored code. The research profile uses Rossmann turnover and stays private. The \href{https://fmcg-planning-demo.onrender.com/}{public dashboard} and its \href{https://fmcg-planning-demo.onrender.com/api/docs}{API} passed external checks on 16 December 2026. They use independent synthetic inputs for stores 9001--9020. Their figures differ from the research results in this report.
 
 Run notebooks 00 through 23 in order with Python 3.12 and the locked environment. Use a fresh output directory. The source manifest records the sampled stores and two raw file hashes. The research model identifier is \texttt{\BARelease}.
 
