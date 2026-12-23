@@ -96,11 +96,21 @@ def financial(q: FinanceInput):
     subset = scoped(table, q.store, q.category)
     result = select(subset, policy=q.policy, terms=q.terms())
     pilot = f.loc[f.pilot & f.policy.eq("store"), "store"]
+    shortlist = []
+    if (
+        q.policy == "store"
+        and q.store is None
+        and q.category is None
+        and table.phase.eq("selection").any()
+    ):
+        candidates = ranked(select(table, phase="selection"))
+        shortlist = records(candidates.loc[candidates.eligible, ["store", "gross"]])
     return {
         "summary": summary(result),
         "stores": records(ranked(result)),
         "details": records(result),
         "pilot": None if pilot.empty else int(pilot.iloc[0]),
+        "shortlist": shortlist,
         "assumptions": q.terms().__dict__,
     }
 

@@ -22,6 +22,16 @@ The planner takes stock at close of business. It computes all 14 days with the f
 
 An existing order submitted on day D arrives at the start of D + lead. A recommendation at close of D enters processing the following morning and arrives on D + 1 + lead. Weekly policy evaluation refits forecasts and maintains a separate inventory ledger for each strategy. Use its matched test results to compare policy costs.
 
+### Weekly export
+
+Send a forecast request inside `selected` to `POST /api/orders/weekly`. Use the version from health. The research release accepts the following request.
+
+```json
+{"model_version":"2f6e339e27e59af4","selected":{"store":733,"category":"short_life","origin":"2015-07-17","policy":"optimized"}}
+```
+
+The JSON array contains one row per catalog series on that date, including zero quantities. Stock and packing overrides affect only the selected series. Other series follow the same policy, except that custom uses standard elsewhere. An optional sibling `budget` object matching the budget endpoint below recalculates rules for every series and takes precedence. Stale versions return 409, unknown keys 404 and infeasible plans 422. The dashboard converts the rows to a UTF-8 CSV.
+
 ## Business analysis and scenarios
 
 The category values are `long_life` and `short_life`. Filter GET requests with query parameters and supply POST inputs as JSON.
@@ -30,10 +40,11 @@ The category values are `long_life` and `short_life`. Filter GET requests with q
 |---|---|
 | GET /api/analysis/summary | Optional `category`. The overview uses `store_totals` for the store-specific rules, `totals` for the common group rules and `compare` for the champion at 1×. |
 | GET /api/analysis/store | Optional `store` and `category`. Returns daily modeled demand, fulfilled sales, losses, open-day promotion profiles and excluded row counts. |
+| GET /api/analysis/shortages | Optional `store` and `category`. Returns unmet units by timing under locked store rules over eight test weeks. Fields ending in `_regular` show ordinary delivery at the same reserve multiplier. |
 | GET /api/analysis/policies | Common group grid. Choose `phase` from `selection` or `test`, `scenario` from `base`, `delay` or `penalty` and optional `category`. |
 | GET /api/analysis/store-policies | Optional `store` and `category`. Returns base results under locked store policies for 16 selection weeks and eight test weeks. |
 | POST /api/analysis/budget | Choose store rules on the 16 selection weeks and evaluate the locked rules on the next eight weeks. |
-| POST /api/analysis/financial | Reprices the test comparison. Choose `policy` from `store` or `category` with optional store and group filters. Returns summary, stores, details, assumptions and the original pilot chosen on the selection window. |
+| POST /api/analysis/financial | Reprices the test comparison. Choose `policy` from `store` or `category` with optional store and group filters. Returns summary, stores, details, assumptions and the original pilot chosen on the selection window. Unfiltered store-policy requests include the original shortlist ranked by selection-period gross savings. |
 | POST /api/what-if | Use `mode` equal to `order` for a single recommendation or `policy` for a store and group over the eight test weeks. Both modes accept multipliers 0, 0.5, 1, 1.5 or 2. |
 
 **Network budget.** Send to `POST /api/analysis/budget`.

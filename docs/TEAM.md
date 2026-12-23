@@ -48,7 +48,7 @@ TV1–TV5 là mã phân công đề xuất. Nếu tự thực hiện, dùng từ
 
 - Duy trì môi trường Python, FastAPI, Streamlit, Docker và Nginx. Kiểm tra phiên bản mô hình, sổ dự báo, thời điểm nhận nhãn, sai số 14 ngày, PSI và cảnh báo. Tái hiện ba chế độ bình thường, nhãn trễ và cú sốc.
 - Bàn giao [hướng dẫn giám sát](monitoring.md), [kịch bản trình diễn](DEMO.md) và [quy trình triển khai](deployment.md). Xuất riêng gói nghiên cứu và gói demo. Ghi cách quay lại bản đã duyệt khi kiểm tra thất bại.
-- TV3 kiểm tra API 1 và 14 ngày sinh cùng lượng đặt, yêu cầu sai bị từ chối, đủ 7 màn hình và kết quả ứng viên được ẩn trước ngày chấm. TV5 viết chương 7 và phụ lục tái lập.
+- TV3 kiểm tra API 1 và 14 ngày sinh cùng lượng đặt, yêu cầu sai bị từ chối, đủ 8 màn hình nội bộ và kết quả ứng viên được ẩn trước ngày chấm. TV5 viết chương 7 và phụ lục tái lập.
 
 ## 3. Làm việc theo nhánh
 

@@ -236,16 +236,15 @@ function line(name,values,color,width=4){
 {
   const s=page(`${method(model.champion)} cut forecast error by ${pct(improvement)}`,
     `The test uses ${number(winner.n)} estimates per model for targets from 30 May through 31 July 2015. Predictions from adjacent issue dates overlap. Mean absolute percentage error uses the ${number(winner.mape_n)} positive demand labels only. ${method(model.champion)} recorded a bias of ${delta(winner.bias,2)} units, defined as actual demand minus forecast.`,
-    'test_metrics.csv and model_manifest.json.');
-  chart(s,'bar','Mean absolute error in units', [method(model.baseline), method(model.champion)],
-    [{name:'Mean absolute error',values:[baseline.mae, winner.mae],fill:teal,points:[{idx:0,fill:'#7192AC'}]}],
+    'test_predictions.parquet, the rolling Holt-Winters benchmark in fmcg.performance and model_manifest.json.');
+  const methods=[baseline, data.decisions.scores.find(row=>row.model==='ets'), winner];
+  chart(s,'bar','Mean absolute error in units', methods.map(row=>method(row.model)),
+    [{name:'Mean absolute error',values:methods.map(row=>row.mae),fill:teal,points:[{idx:0,fill:'#7192AC'},{idx:1,fill:orange}]}],
     {format:'0.0',valueLabels:true,width:632,height:392,max:Math.ceil(Math.max(winner.mae,baseline.mae)/25)*25+25});
-  table(s,[['Test metric','Weekly',method(model.champion)],
-    ['RMSE',number(baseline.rmse,1),number(winner.rmse,1)],
-    ['MAPE',number(baseline.mape,1)+'%',number(winner.mape,1)+'%'],
-    ['WAPE',number(baseline.wape,1)+'%',number(winner.wape,1)+'%']],
-    734,185,[165,144,170],72,{font:24});
-  body(s,'RMSE uses units. WAPE weights errors by total demand.',740,493,463,75,23);
+  table(s,[['Model','RMSE','MAPE'],
+    ...methods.map(row=>[method(row.model),number(row.rmse,1),number(row.mape,1)+'%'])],
+    726,185,[231,125,132],72,{font:23,focus:3});
+  body(s,'RMSE uses units. MAPE excludes days with zero demand.',735,493,470,75,23);
   note(s,`We compared ${number(winner.n)} forecasts per model across 50 overlapping 14-day windows.`);
 }
 
@@ -304,16 +303,17 @@ function line(name,values,color,width=4){
   const {economics:e}=data;
   const s=page('How setup costs affect the return',
     `Open Financial Analysis and the What-if Simulator. Compare each store with the standard reserve. Count the setup charge once per store even when both groups change. Across ${e.stores} stores, an assumed cost of ${number(e.cost)} each totals ${number(e.invested)}. Net savings equal the reduction in operating cost less setup costs. The return divides net savings by setup costs. In this eight-week scenario the break-even setup budget is ${number(e.gross/e.stores,2)} per participating store, assuming no fee for faster delivery. The local research run uses Rossmann data. The synthetic demonstration uses separate data, so its values differ from this research example.`,
-    'finance.csv, store_evaluation.csv and the financial analysis notebook.');
+    'finance.csv, store_evaluation.csv, store_grid.csv and the budget solver in fmcg.budget.');
   text(s,'Operating savings',number(e.gross),66,163,440,117,89,teal,true);
   body(s,`in simulated operating savings over eight weeks across ${e.stores} stores that changed their orders.`,
     72,283,427,168,29);
-  body(s,'The comparison assumes no extra delivery fees.',72,462,425,92,25);
+  body(s,'The setup break-even point is '+number(e.gross/e.stores,2)+' per store with free early delivery.',72,462,425,92,25);
   table(s,[['Setup per store','Net savings','Return'],
      ...e.scenarios.map(v=>[number(v.fee),number(v.net),v.roi==null?'N/A':pct(v.roi)])],
     548,175,[247,216,198],79,{font:25,focus:2});
   text(s,'Fee assumption','All amounts use simulated currency.',551,504,657,46,23,gray);
-  note(s,`The store rules break even at an average setup cost of ${number(e.gross/e.stores,2)} per participating store.`);
+  const plan=data.decisions.plan;
+  note(s,`With setup costs included in selection, the plan changed ${plan.changed_stores} stores. It reached ${pct(plan.service)} service and recorded net savings of ${number(plan.net,2)} over eight weeks.`,orange);
 }
 
 // 14. Monitoring
@@ -322,7 +322,7 @@ function line(name,values,color,width=4){
   const changeText = t.mae_gain==null ? 'The trial needs more observations.' :
     `Retraining ${t.mae_gain>=0?'reduced':'increased'} mean absolute error by ${pct(Math.abs(t.mae_gain))}. We require at least a 5% reduction.`;
   const s=page('When should the team replace the model?',
-    `Replay the dashboard one day at a time. The 14-day rolling window requires seven observations. A mean absolute error above both 10 units and 125% of the calibration value for two consecutive days triggers a review. We counted ${number(monitor.normal.episodes)} normal and ${number(monitor.shock.episodes)} stress episodes. Several flagged predictions can belong to one episode. We trained the candidate through ${t.cutoff} and compared ${number(t.champion.n)} forecasts per model. The comparison uses the same demand, inventory and reserve. A replacement also requires no increase in weighted error or cost, no drop in service and human approval.`,
+    `Use Model Monitoring to replay a day or import a CSV of sales. Check missing dates and the release cutoff before reviewing alert history. The 14-day rolling window requires seven observations. A mean absolute error above both 10 units and 125% of the calibration value for two consecutive days triggers a review. We counted ${number(monitor.normal.episodes)} normal and ${number(monitor.shock.episodes)} stress episodes. Several flagged predictions can belong to one episode. We trained the candidate through ${t.cutoff} and compared ${number(t.champion.n)} forecasts per model. The comparison uses the same demand, inventory and reserve. A replacement also requires no increase in weighted error or cost, no drop in service and human approval.`,
     'monitoring_summary.json, model_comparison.json and the local retraining trial.');
   chart(s,'bar','Forecasts flagged for review',['Normal demand','Demand shock'],
     [{name:'Flagged forecasts',values:[monitor.normal.alert_rows,monitor.shock.alert_rows],fill:orange,points:[{idx:0,fill:teal}]}],

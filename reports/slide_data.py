@@ -4,6 +4,7 @@ import json
 
 import pandas as pd
 import yaml
+from decision_evidence import decisions
 
 from api.main import ForecastInput, planning
 from fmcg.paths import CFG, CONFIG, OUT
@@ -150,6 +151,7 @@ def deck_data():
         "grid": len(csv("grid_search")),
         "validation": validation.to_dict("records"),
         "metrics": csv("test_metrics").to_dict("records"),
+        "decisions": decisions(),
         "intervals": csv("test_interval_coverage").loc[lambda t: t.model.eq(best)].to_dict("records"),
         "proxy": csv("sales_proxy_metrics").set_index("candidate").mae.to_dict(),
         "policies": policies,

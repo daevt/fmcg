@@ -102,21 +102,47 @@ def line(fig, x, y, name, color, *, dash="solid", dots=False):
     )
 
 
+def shared_filter(column, field, label, options, formatter, prefix, default=0):
+    # Widget keys expire when leaving a view. Keep the selection separately in this session.
+    saved = f"filter_{field}"
+    key = f"{prefix}_{field}"
+
+    def remember():
+        st.session_state[saved] = st.session_state[key]
+
+    if saved in st.session_state and st.session_state[saved] in options:
+        default = options.index(st.session_state[saved])
+    return column.selectbox(
+        label, options, index=default, format_func=formatter, key=key, on_change=remember
+    )
+
+
+def filters(catalog, left, right, prefix, allow_all=True):
+    optional = [None] if allow_all else []
+    store = shared_filter(
+        left,
+        "store",
+        "Store",
+        optional + sorted(map(int, catalog.store.unique())),
+        lambda value: f"Store {value}" if value else "All stores",
+        prefix,
+    )
+    candidates = catalog if store is None else catalog[catalog.store.eq(store)]
+    category = shared_filter(
+        right,
+        "category",
+        "Product group",
+        optional + sorted(candidates.category.unique()),
+        lambda value: CATEGORIES.get(value, "All groups"),
+        prefix,
+    )
+    return store, category
+
+
 def series_picker(catalog, *, prefix):
     a, b = st.columns(2)
-    store = a.selectbox(
-        "Store",
-        sorted(catalog.store.unique()),
-        format_func=lambda n: f"Store {n}",
-        key=f"{prefix}_store",
-    )
+    store, category = filters(catalog, a, b, prefix, allow_all=False)
     candidates = catalog[catalog.store.eq(store)]
-    category = b.selectbox(
-        "Product group",
-        sorted(candidates.category.unique()),
-        format_func=CATEGORIES.get,
-        key=f"{prefix}_category",
-    )
     dates = sorted(candidates.loc[candidates.category.eq(category), "origin"].unique(), reverse=True)
     return int(store), category, dates
 

@@ -9,7 +9,7 @@ Chỉ cần một máy để chạy lần lượt 5 vai trò. Mở worktree BA v
 | TV2 | Jupyter, Matplotlib, Seaborn, statsmodels, trình đọc PDF và PowerPoint hoặc phần mềm tương thích | Kiểm tra STL, 40 chuỗi, điểm hòa vốn ở 22, số liệu PDF và ghi chú slide |
 | TV3 | LightGBM chạy trên CPU, scikit-learn và bộ biến đổi đặc trưng | 09–10 xuất dự báo và cấu hình, 19 lưu mô hình ứng viên riêng |
 | TV4 | SciPy với `scipy.optimize.milp`, pytest và dự báo đã khóa từ TV3 | Kiểm tra 08 trước khi huấn luyện, 11–12 và 20 cho sai số và khoảng dự báo, 14 và 21 cho chính sách |
-| TV5 | FastAPI, Uvicorn, Streamlit và trình duyệt. Dùng Docker với Linux containers khi kiểm tra Nginx và image | 16, 17 và 23 kiểm tra API và giám sát. Chạy thử 7 màn hình từ từng gói riêng |
+| TV5 | FastAPI, Uvicorn, Streamlit và trình duyệt. Dùng Docker với Linux containers khi kiểm tra Nginx và image | 16, 17 và 23 kiểm tra API và giám sát. Chạy thử 8 màn hình từ từng gói riêng |
 
 Các thư viện Python nằm trong môi trường chung do `uv` quản lý. Máy chạy notebook và bản ứng dụng nội bộ có thể hoạt động độc lập với GitHub, Render và Docker sau khi cài đủ gói và chuẩn bị đầu vào.
 

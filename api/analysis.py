@@ -171,6 +171,31 @@ def performance(
     }
 
 
+@router.get("/shortages")
+def shortages(store: int | None = Query(None, gt=0), category: Category | None = None):
+    """Eight-week shortage timing under the locked store rules."""
+    from fmcg.shortages import delivery_comparison, shortage_breakdown
+
+    from .scenarios import files
+
+    try:
+        evaluation, grid, _ = files()
+        matched = delivery_comparison(evaluation, grid)
+        rows = shortage_breakdown(OUT).merge(
+            matched, on=["store", "category", "lost"], validate="one_to_one"
+        )
+        if len(rows) != len(matched):
+            raise ValueError("Missing store diagnostics")
+        rows = filter_group(rows, category)
+    except (ValueError, OSError, KeyError) as exc:
+        raise HTTPException(503, "Rebuild the release with shortage diagnostics.") from exc
+    if store is not None:
+        rows = rows[rows.store.eq(store)]
+    if rows.empty:
+        raise HTTPException(404, "No matching store policy.")
+    return records(rows.sort_values("lost", ascending=False))
+
+
 @router.get("/seasonality")
 def seasonality(store: int | None = Query(None, gt=0), category: Category | None = None):
     from fmcg.performance import decompose

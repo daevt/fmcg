@@ -69,3 +69,24 @@ The source contains no observed item counts, local weather, inventory or supplie
 The independent seed 20261216 generates stores 9001–9020 with 4 store types, weekday effects, annual seasonality, closures and a four-week promotion schedule. It needs no Rossmann files. Collection verifies both generated input hashes. The release profile identifies the data source.
 
 The immutable forecast key consists of model version, store, category, origin and horizon. Labels have a target date and an available_at date. Arrival counts are cumulative by cutoff, with a second scenario that delays publication by two calendar days. The express scenario advances only new short-life orders by one day, subject to a one-day minimum. Prices and quantities remain simulated.
+
+| Field | Meaning |
+|---|---|
+| `cutoff`, `issued` | Calendar date and cumulative forecast rows issued by then, including future targets |
+| `available_at` | First date the recorded outcome can be used for scoring |
+| `released`, `two_days_late` | Counts of observed labels available by the cutoff under recorded and two-day delayed release schedules |
+
+## Policy evaluation and weekly orders
+
+| Field | Meaning |
+|---|---|
+| `regular_lead`, `lead` | Standard and chosen supplier lead times in calendar days |
+| `multiplier` | Factor applied to the reserve, with 1 as the reference |
+| `express_orders` | Count of positive orders with a shorter lead than usual |
+| `before_delivery` | Unmet units before the first possible receipt from that week's review |
+| `above_forecast`, `within_forecast` | Unmet units from that receipt date onward, on days with demand above or at most equal to the daily forecast |
+| `review_date`, `next_review` | Closing date of the order decision and the next review seven days later |
+| `lead_days`, `arrival` | Supplier delay and earliest receipt date, one processing day plus that delay after review |
+| `reserved`, `quantity` | Units committed to other uses and recommended order units after case rounding and limits |
+
+The three timing buckets sum to `lost`. They locate the shortage in the review cycle. The comparison with ordinary delivery recomputes quantities while holding the reserve multiplier fixed. The weekly order file is a planning snapshot, separate from the historical policy replay.

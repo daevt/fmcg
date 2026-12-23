@@ -11,6 +11,7 @@ import yaml
 matplotlib.use("Agg")
 import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
+from decision_evidence import decisions
 
 from fmcg.inference import forecast
 from fmcg.inventory import reorder
@@ -144,7 +145,7 @@ def evidence():
     val("FeatureSize", number(len(feat)))
 
 
-def forecasting():
+def forecasting(evidence):
     spec = read("model_manifest")
     champion = spec["champion"]
     val("Winner", method(champion))
@@ -189,7 +190,7 @@ def forecasting():
                 f"{r.wape:.2f}",
                 f"{r.bias:.2f}",
             )
-            for m, r in t.iterrows()
+            for m, r in pd.DataFrame(evidence['scores']).set_index('model').iterrows()
         ],
     )
     proxy = csv("sales_proxy_metrics").set_index("candidate")
@@ -679,7 +680,26 @@ if __name__ == "__main__":
         ],
     )
     evidence()
-    forecasting()
+    planning = decisions()
+    forecasting(planning)
+    plan = planning["plan"]
+    val("PlanStores", number(plan["changed_stores"]))
+    val("OriginalExpiry", number(planning["original_expired"]))
+    val("PlanSetup", money(plan["invested"]))
+    val("PlanService", pct(plan["service"]))
+    val("PlanSelection", pct(planning["selection_service"]))
+    val("PlanGross", money(plan["gross"]))
+    val("PlanNet", money(plan["net"]))
+    val("PlanExpected", money(planning["expected"]))
+    val("PlanLost", number(plan["lost"]))
+    val("PlanExpired", number(plan["expired"]))
+    val("PlanReturn", pct(plan["roi"]))
+    val("EarlyLoss", number(planning["before"]))
+    val("AllLoss", number(planning["unfilled"]))
+    val("FastLoss", number(planning["express_lost"]))
+    val("RegularLoss", number(planning["regular_lost"]))
+    val("FastSavings", money(planning["express_savings"]))
+    val("ExpirySaved", number(planning["expiry_saved"]))
     policies()
     updated_intervals()
     optimized_policies()

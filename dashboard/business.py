@@ -5,16 +5,17 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from .display import (
-    CATEGORIES,
     COPPER,
     NAVY,
     TEAL,
     date_label,
+    filters,
     get,
     insight,
     metrics,
     plot,
     series_picker,
+    shared_filter,
     title,
 )
 
@@ -92,14 +93,7 @@ def finance():
             ["store", "category"],
             format_func=lambda x: {"store": "By store", "category": "By product group"}[x],
         )
-        store = b.selectbox(
-            "Store",
-            [None, *sorted(map(int, catalog.store.unique()))],
-            format_func=lambda x: f"Store {x}" if x else "All stores",
-        )
-        category = c.selectbox(
-            "Product group", [None, *CATEGORIES], format_func=lambda x: CATEGORIES.get(x, "All groups")
-        )
+        store, category = filters(catalog, b, c, "finance")
         terms = controls("fin")
     data = get(
         "analysis/financial", payload={"policy": rule, "store": store, "category": category, **terms}
@@ -190,7 +184,7 @@ def simulator():
         )
         q = {"store": store, "category": cat, "multiplier": factor}
         if mode == "Order simulation":
-            origin = b.selectbox("Order date", dates, format_func=date_label)
+            origin = shared_filter(b, "origin", "Order date", dates, date_label, "sim")
             baseline = get("forecast", payload={"store": store, "category": cat, "origin": origin})
             a, b, c, d = st.columns(4)
             key = f"{store}-{cat}-{origin}"

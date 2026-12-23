@@ -36,6 +36,12 @@ Chạy kiểm thử trước khi tích hợp từng nhánh bằng `--no-ff`. Ch�
 | 4 · TV2 | `role/data-analyst` | 22 | Chi phí, ROI, điểm hòa vốn, mô phỏng đơn hàng và chọn nơi thử | `ba-v1.4-business-analytics` |
 | 5 · TV5 | `role/mlops` | 23 | Giám sát theo ngày, kiểm tra phiên bản và hai gói ứng dụng | `ba-v2.0-local` |
 
+## Sprint 5 trên máy
+
+- Sprint 1–2 (`857711e`) bổ sung so sánh lượng đặt và tối ưu theo ngân sách. Sprint 3–4 (`886e67b`) bổ sung so sánh mô hình, phân tích mùa vụ và giám sát doanh số nhập từ CSV.
+- Sprint 5 đồng bộ bộ lọc, xuất danh sách đặt hàng tuần, phân tích thời điểm thiếu hàng và hiển thị điểm hòa vốn cùng danh sách cửa hàng nên thử. Xem [kịch bản demo](DEMO.md) và [kết quả](V2.md).
+- Đã kiểm tra HTTP và 8 màn hình bằng Streamlit AppTest trên cả hai gói. Kiểm tra kế hoạch ngân sách, 40 dòng đặt hàng và cảnh báo khi nhập doanh số. Đã đối chiếu PDF 39 trang và bộ 15 slide với kết quả nghiên cứu. Trạng thái máy chủ công khai được ghi riêng trong [nhật ký triển khai](deployment.md).
+
 ## Minh chứng kiểm thử V2
 
 - Chạy đủ 00–23 trong hai thư mục riêng. Phiên bản nghiên cứu `2f6e339e27e59af4` dùng doanh thu Rossmann và lượng bán mô phỏng. Phiên bản demo `c4bc9439ddc4df10` dùng nguồn mô phỏng cho cửa hàng 9001–9020.

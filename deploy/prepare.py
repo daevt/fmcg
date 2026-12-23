@@ -12,6 +12,7 @@ import pandas as pd
 from fmcg.paths import OUT, ROOT
 from fmcg.performance import comparison_points
 from fmcg.replay_inputs import feature_sample
+from fmcg.shortages import shortage_breakdown
 
 STATIC = (
     "model_manifest.json",
@@ -77,6 +78,7 @@ def prepare(source: Path = OUT, target: Path | None = None, *, demo=False):
     if sample.empty or not sample.training.any() or sample.training.all():
         raise ValueError("PSI requires both reference and replay observations")
     performance = comparison_points(source, version)
+    losses = shortage_breakdown(source)
     target.parent.mkdir(parents=True, exist_ok=True)
     partial = target.with_suffix(".part")
     with ZipFile(partial, "w", compression=ZIP_DEFLATED) as bundle:
@@ -84,6 +86,7 @@ def prepare(source: Path = OUT, target: Path | None = None, *, demo=False):
             bundle.write(source / path, arcname=path)
         bundle.writestr("cleaned_panel.parquet", panel.to_parquet(index=False))
         bundle.writestr("performance.parquet", performance.to_parquet(index=False))
+        bundle.writestr("shortages.csv", losses.to_csv(index=False))
         bundle.writestr(f"monitoring/{version}/lag_sample.parquet", sample.to_parquet(index=False))
     partial.replace(target)
     return {

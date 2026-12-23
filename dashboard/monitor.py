@@ -20,6 +20,7 @@ from dashboard.display import (
     model,
     plot,
     series_picker,
+    shared_filter,
     title,
 )
 
@@ -354,8 +355,14 @@ def monitor():
             store, category, days = series_picker(catalog, prefix="monitor")
         with b:
             c, d = st.columns(2)
-            horizon = c.selectbox(
-                "Forecast horizon", range(1, 15), index=6, format_func=lambda h: f"{h} d"
+            horizon = shared_filter(
+                c,
+                "horizon",
+                "Forecast horizon",
+                list(range(1, 15)),
+                lambda h: f"{h} d",
+                "monitor",
+                default=6,
             )
             mode = d.selectbox(
                 "Replay",

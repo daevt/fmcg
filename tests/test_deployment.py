@@ -47,6 +47,30 @@ def test_release_minimizes_data_and_rejects_wrong_version(tmp_path):
             "prediction": [2, 1, 3],
         }
     ).to_parquet(artifact / "test_predictions.parquet", index=False)
+    rule = {
+        "store": 1,
+        "category": "long_life",
+        "model": "lightgbm",
+        "scenario": "base",
+        "multiplier": 1,
+        "lead": 2,
+    }
+    pd.DataFrame([{**rule, "phase": "selection"}]).to_csv(artifact / "store_choices.csv", index=False)
+    pd.DataFrame([{**rule, "phase": "test", "stress": "base", "policy": "store", "lost": 12}]).to_csv(
+        artifact / "store_evaluation.csv", index=False
+    )
+    pd.DataFrame(
+        {
+            **rule,
+            "phase": "test",
+            "eligible": True,
+            "origin": pd.Timestamp("2015-06-01"),
+            "date": pd.date_range("2015-06-03", periods=3),
+            "prediction": 9,
+            "demand": [10, 12, 8],
+            "lost": [3, 4, 5],
+        }
+    ).to_parquet(artifact / "inventory_ledger.parquet", index=False)
     (artifact / "extra_file.csv").write_text("must remain private", encoding="utf-8")
     monitor = artifact / "monitoring" / version
     monitor.mkdir(parents=True)
@@ -62,6 +86,9 @@ def test_release_minimizes_data_and_rejects_wrong_version(tmp_path):
     summary = prepare(artifact, output)
     assert len(summary["sha256"]) == 64 and summary["version"] == version
     with ZipFile(output) as bundle:
+        losses = pd.read_csv(io.BytesIO(bundle.read("shortages.csv"))).iloc[0]
+        assert (losses.before_delivery, losses.above_forecast, losses.within_forecast) == (3, 4, 5)
+        assert "inventory_ledger.parquet" not in bundle.namelist()
         assert "extra_file.csv" not in bundle.namelist()
         assert "best_model/model.joblib" in bundle.namelist()
         assert len(pd.read_parquet(io.BytesIO(bundle.read("performance.parquet")))) == 3

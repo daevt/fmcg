@@ -109,6 +109,21 @@ def test_order_modes_share_inventory_and_keep_the_display_window_independent(cli
     assert client.post("/api/analysis/budget", json={"target": 1.1}).status_code == 422
 
 
+def test_weekly_list_matches_selected_constraints_and_release(client):
+    request = {
+        "model_version": "fixture",
+        "selected": {**KEY, "policy": "optimized", "pack": 12, "capacity": 40},
+    }
+    path = "/api/orders/weekly"
+    reply = client.post(path, json=request)
+    assert reply.status_code == 200
+    (row,) = reply.json()
+    assert row["quantity"] == 12 and row["arrival"] == "2015-06-01"
+    assert row["next_review"] == "2015-06-05" and row["policy"] == "optimized"
+    assert client.post(path, json={**request, "model_version": "old"}).status_code == 409
+    assert client.post(path, json={**request, "selected": {**KEY, "store": 999}}).status_code == 404
+
+
 def test_stock_and_constraints(client):
     def order(**overrides):
         return client.post("/api/forecast", json={**KEY, **overrides}).json()["order"]["quantity"]

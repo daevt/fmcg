@@ -3,7 +3,7 @@
 import json
 import logging
 import math
-from datetime import date
+from datetime import date, timedelta
 from functools import lru_cache
 from importlib.util import find_spec
 from typing import Literal
@@ -17,6 +17,7 @@ from fmcg.inventory import reorder
 from fmcg.paths import CONFIG, OUT
 
 from .analysis import router as analysis_router
+from .scenarios import BudgetInput, budget_plan
 from .scenarios import router as scenarios_router
 
 log = logging.getLogger(__name__)
@@ -161,6 +162,70 @@ def health():
 def catalog():
     """Supported store, product group and close-of-day combinations."""
     return load_release()[1].to_dict("records")
+
+
+class WeeklyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    model_version: str
+    selected: ForecastInput
+    budget: BudgetInput | None = None
+
+
+@app.post("/api/orders/weekly")
+def weekly_orders(request: WeeklyRequest):
+    """Export a single review date. Manual inventory overrides belong to the selected series."""
+    selected = request.selected
+    manifest, catalog, _, _ = load_release()
+    if request.model_version != manifest["version"]:
+        raise HTTPException(409, "The model version changed. Reload the planner.")
+    scope = catalog[catalog.origin.eq(selected.origin)]
+    if not (scope.store.eq(selected.store) & scope.category.eq(selected.category)).any():
+        raise HTTPException(404, "Unsupported planning key.")
+    rules = {}
+    if request.budget is not None:
+        result = budget_plan(request.budget)
+        if result["status"] == "infeasible":
+            raise HTTPException(422, "No feasible budget plan.")
+        rules = {(r["store"], r["category"]): r for r in result["rules"]}
+        if set(rules) != set(zip(scope.store, scope.category)):
+            raise HTTPException(503, "Incomplete budget plan.")
+    output = []
+    for row in scope.itertuples():
+        key = (row.store, row.category)
+        if key == (selected.store, selected.category):
+            item = selected
+        else:
+            policy = "optimized" if selected.policy == "optimized" else "standard"
+            item = ForecastInput(
+                store=row.store, category=row.category, origin=row.origin, policy=policy
+            )
+        if rules:
+            rule = rules[key]
+            item = item.model_copy(
+                update={"policy": "custom", "lead": rule["lead"], "multiplier": rule["multiplier"]}
+            )
+        response = planning(item)
+        lead = response["lead_time_days"]
+        output.append(
+            {
+                "model_version": response["model_version"],
+                "review_date": row.origin,
+                "next_review": row.origin + timedelta(days=7),
+                "store": row.store,
+                "category": row.category,
+                "policy": "budget" if rules else item.policy,
+                "multiplier": response["plans"][item.policy]["multiplier"],
+                "lead_days": lead,
+                "arrival": row.origin + timedelta(days=lead + 1),
+                "stock": response["stock"],
+                "inbound": response["inbound"],
+                "reserved": item.committed,
+                "pack": item.pack,
+                "capacity": item.capacity,
+                **response["order"],
+            }
+        )
+    return output
 
 
 @app.post("/api/forecast")

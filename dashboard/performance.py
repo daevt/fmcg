@@ -5,7 +5,19 @@ import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
-from dashboard.display import CATEGORIES, COPPER, NAVY, SLATE, TEAL, get, line, metrics, plot, title
+from dashboard.display import (
+    COPPER,
+    NAVY,
+    SLATE,
+    TEAL,
+    filters,
+    get,
+    line,
+    metrics,
+    plot,
+    shared_filter,
+    title,
+)
 
 NAMES = {"lightgbm": "LightGBM", "ets": "Holt-Winters", "seasonal_naive": "Seasonal Naive"}
 COLORS = {"lightgbm": TEAL, "ets": COPPER, "seasonal_naive": SLATE}
@@ -15,23 +27,14 @@ def performance():
     catalog = pd.DataFrame(get("catalog"))
     with st.container(border=True):
         a, b, c = st.columns(3)
-        store = a.selectbox(
-            "Store",
-            [None, *sorted(map(int, catalog.store.unique()))],
-            format_func=lambda value: f"Store {value}" if value else "All stores",
-            key="accuracy_store",
-        )
-        category = b.selectbox(
-            "Product group",
-            [None, *CATEGORIES],
-            format_func=lambda value: CATEGORIES.get(value, "All groups"),
-            key="accuracy_category",
-        )
-        horizon = c.selectbox(
+        store, category = filters(catalog, a, b, "accuracy")
+        horizon = shared_filter(
+            c,
+            "horizon",
             "Forecast horizon",
             [None, *range(1, 15)],
-            format_func=lambda value: f"{value} d" if value else "All horizons",
-            key="accuracy_horizon",
+            lambda value: f"{value} d" if value else "All horizons",
+            "accuracy",
         )
     data = get("analysis/performance", store=store, category=category, horizon=horizon)
     scores = pd.DataFrame(data["scores"])

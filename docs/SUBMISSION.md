@@ -10,7 +10,7 @@ Bảng dưới ghi nhận minh chứng trong bản tham khảo. Kết quả nghi
 | M3. Làm sạch và đối soát | TV1 | 06, [nhật ký quyết định](cleaning-decisions.md) | Kiểm tra trước và sau xử lý |
 | M4. Đặc trưng và lịch chia tập | TV3, TV4 | 07–08, kiểm thử thay nhãn tương lai | Chốt dữ liệu theo thời điểm dự báo |
 | M5. Dự báo, đánh giá và độ bất định | TV3, TV4 | 09–12, 20, sai số, độ phủ, độ rộng khoảng và đệm tồn kho | So sánh trên cùng khóa dự báo |
-| M6. API và dashboard | TV5 | 16, [API](api.md), [dashboard](dashboard.md) | HTTP nội bộ và 7 màn hình cho hai gói |
+| M6. API và dashboard | TV5 | 16, [API](api.md), [dashboard](dashboard.md) | HTTP nội bộ, 8 màn hình, xuất đơn tuần và nhập doanh số CSV cho cả hai gói |
 | M6. Triển khai miễn phí | TV5 | [Quy trình và trạng thái triển khai](deployment.md) | Xác minh riêng trên URL bên ngoài với dữ liệu mô phỏng |
 | M7. Giám sát và huấn luyện lại | TV5, TV3 | 17–19, 23, [hướng dẫn](monitoring.md) | Phát lại lịch sử, nhãn trễ, cú sốc, quyết định giữ hoặc đề nghị thay mô hình |
 | M8. Khuyến nghị và chọn nơi thử nghiệm | TV2, TV4, TV1 | 13–15, 21–22, [phân tích V2](V2.md) | So sánh chính sách, chi phí, lượng thiếu, hàng hết hạn và ROI |

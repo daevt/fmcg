@@ -54,13 +54,13 @@
 \chapter*{Executive summary}
 \addcontentsline{toc}{chapter}{Executive summary}
 \decision{Keep the current ordering rule while verifying pilot costs.}
-A store planner must cover the supplier lead time plus seven days between reviews. We tested two alternatives to the standard reserve in 20 stores. One sets a common rule per product group. The other chooses a reserve for each store and can bring short-life deliveries forward.
+A store planner must cover the supplier lead time plus seven days between reviews. We compared the standard reserve with product-group rules and two store plans across 20 stores. Both store plans can bring short-life deliveries forward.
 
 \section*{What changed over eight weeks}
 The standard rule avoided shortages in \BABaseService{} of store-category weeks. Group-wide settings reached \BAService{} at an extra \BACostDelta{} in simulated operating cost. The store-specific plan reached \BAPortfolioService{} and saved \BAGross{} before setup and express delivery premiums. Neither alternative met the 95\% target in both groups.
 
 \section*{Why the investment matters}
-Changing \BAChanged{} stores at 500 each costs \BASetup{}. The store plan therefore returned \BANet{} net over eight weeks, or \BAROI{} on the setup investment. A smaller trial should first confirm actual delivery charges, setup effort and product margins.
+Changing \BAChanged{} stores at 500 each costs \BASetup{}. The store plan therefore returned \BANet{} net over eight weeks, or \BAROI{} on the setup investment. The budget planner selected \BAPlanStores{} stores. Net savings were \BAPlanNet{} at \BAPlanService{} service. Neither plan recovered its setup costs.
 
 \section*{What the forecast contributes}
 \BAWinner{} reduced mean absolute error from \BARefMae{} to \BABestMae{} units compared with \BABenchmark{}, a \BAMaeGain{} reduction. Its nominal 90\% daily intervals covered \BACoverage{} of open-day outcomes. Accurate volume estimates still leave exposure to late deliveries and expiry.
@@ -251,7 +251,7 @@ We rank candidates by pooled mean absolute error and then root mean square error
 
 \clearpage
 \section{Accuracy on later dates}
-A fit through 29 May 2015 issues forecasts on 50 dates ending 17 July. New historical inputs become available at each origin. The fitted parameters remain fixed for this comparison. Each method contributes \BAForecastN{} predictions for dates between 30 May and 31 July.
+LightGBM uses a fixed fit through 29 May 2015. At each of 50 issue dates through 17 July, Holt--Winters updates its seasonal state using history available at that close. The weekly benchmark uses the same information cutoff. Each method contributes \BAForecastN{} predictions for dates between 30 May and 31 July.
 
 \tbl{Forecast errors on later dates. MAPE and WAPE are percentages.}{lrrrrr}{Method & MAE & RMSE & MAPE & WAPE & Bias}{\BATest}
 \evidence{holdout_by_horizon.png}{Average absolute error by lead. All methods face the same operating calendar.}
@@ -414,6 +414,27 @@ At zero express premium the setup ceiling is \BASetupCap{} per store. With free 
 
 Holding the quantities fixed and omitting both fees, the operating break-even penalty is \BAPenaltyCap{} per shortage unit. It equals extra holding and expiry costs divided by the reduction in missed units. The model uses a penalty of two. Adding a second benefit for the same lost sale would double-count its value.
 
+\clearpage
+\section{Can a smaller rollout cover its setup costs?}
+The budget planner chooses a delivery schedule and reserve for each store and group. It charges 500 once per changed store, caps setup spending at 10,000 and assumes free early delivery. It estimates eight weeks of operating costs from half the cost observed in the first 16 weeks. The solver minimizes those costs plus setup. It requires at least 95\% service across the network and limits expired units to the standard policy total during selection.
+
+The selected plan reached \BAPlanSelection{} service and projected net savings of \BAPlanExpected{}. The next eight weeks produced a different result.
+
+\tbl{Eight-week outcomes against the standard reserve. Both plans use the same initial stock, demand and fees.}{lrr}{Measure & Original store rules & Budget plan}{
+Stores changed & \BAChanged{} & \BAPlanStores{}\\
+Setup cost & \BASetup{} & \BAPlanSetup{}\\
+Operating savings & \BAGross{} & \BAPlanGross{}\\
+Net savings & \BANet{} & \BAPlanNet{}\\
+Return on setup & \BAROI{} & \BAPlanReturn{}\\
+Cycle service & \BAPortfolioService{} & \BAPlanService{}\\
+Unfilled units & \BAAllLoss{} & \BAPlanLost{}\\
+Expired units & \BAOriginalExpiry{} & \BAPlanExpired{}\\}
+
+\decision{Check delivery timing before increasing the next order.}
+Under the original store rules, \BAEarlyLoss{} of \BAAllLoss{} missed units occurred before that week's new shipment could arrive. Earlier orders and their remaining stock determine what the store can sell in this interval.
+
+For the stores and groups using faster delivery, we repeated the simulation with ordinary lead times and the same reserve multipliers. Order quantities adjusted to the delivery schedule. Faster delivery changed unmet demand from \BARegularLoss{} to \BAFastLoss{} units and prevented \BAExpirySaved{} units of waste. It saved \BAFastSavings{} in operating costs before fees. Review stock at the previous order date and the supplier schedule together.
+
 \chapter{Deployment and monitoring}
 \section{What will the planner see?}
 The local application loads the trained model, training transformations and prediction quantiles. A catalog defines the store, category and decision dates for which the release carries historical inputs. A request computes a fresh fourteen-day prediction and returns the requested display horizon of one to fourteen days.
@@ -423,13 +444,14 @@ The dashboard uses the same forecast endpoint for the demand curve and suggested
 \tbl{Planning tasks supported by the dashboard.}{lp{9cm}}{View & Question}{
 Overview & Which later service and cost changes matter most?\\
 Demand & How does the trading calendar relate to observed patterns?\\
-Forecasting & What order would the current stock position produce?\\
+Model performance & Which model has the lowest error for this store and horizon?\\
+Forecasting & Which quantities belong on this week's order list?\\
 Inventory & How would alternative reserves change costs and shortages?\\
 Financial impact & Which setup costs and early delivery fees are affordable?\\
 What-if analysis & What changes when a planner adjusts one order or a policy?\\
 Monitoring & Which errors cross the review threshold and when?\\}
 
-The order screen uses a frozen champion, one standard reserve and a reference stock position. The policy evaluation refits weekly and uses separately initialized stock ledgers. The first screen answers a hypothetical order question. The second measures a sequence of decisions.
+The planner compares standard, store-specific, custom and budget rules on one frozen forecast. The weekly CSV covers all stores. Manual stock and pack overrides apply to the selected series. Policy evaluation refits weekly and tracks separate inventory ledgers.
 
 \clearpage
 \section{How does the team detect forecast deterioration?}
@@ -442,6 +464,8 @@ For each version and series at a fixed horizon, compute errors over 14 calendar 
 Two consecutive days above the threshold start a review. Consecutive flagged rows belong to one episode. The stress case adds 1,000 units on open days beginning on the eighth target day while keeping each original forecast fixed.
 
 \tbl{Monitoring replay on the issued forecasts. A row represents one series, issue and horizon.}{lrrr}{Scenario & Matched forecasts & Alert rows & Episodes}{\BAMonitoring}
+
+Users can upload dated sales for issued forecasts. The dashboard checks duplicate keys, reports missing dates and scores only labels available by the chosen cutoff. Where demand is unknown, errors against sales can reflect stockouts. The merged CSV preserves the session for later review.
 
 The normal replay also produces alerts. A planner should first check label arrivals, calendar edits, stock censoring and sustained bias. The population stability index compares recent lagged demand with training deciles. A change warrants investigation alongside the forecast errors.
 
@@ -485,7 +509,7 @@ All expense figures are conditional on modeled prices, holding charges and short
 \section{Conclusion}
 \BAWinner{} reduced mean absolute error by \BAMaeGain{} relative to \BABenchmark{}. The common category rules served \BAService{} of cycles at an operating cost of \BASelectedCost{}. The store-specific rules served \BAPortfolioServed{} of \BACycles{} cycles and reduced operating cost to \BAPortfolioCost{}. Neither met the target in both groups.
 
-At the assumed setup cost of 500 per changed store, the eight-week net result of the store plan was \BANet{}. Keep the current rule pending a local cost check. New records of delivery timing, lost sales and expiry should determine whether a different supplier arrangement or reserve can improve service within budget.
+At the assumed setup cost of 500 per changed store, the eight-week net result of the store plan was \BANet{}. The smaller budget plan returned \BAPlanNet{} and reached \BAPlanService{} service. Keep the current rule while verifying local costs, delivery timing and stock on hand before the next review.
 
 \appendix
 \chapter{Evidence and reproducibility}
