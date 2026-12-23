@@ -1,0 +1,369 @@
+% Build from reports/ using latexmk -pdf -outdir=build FMCG_Beamer.tex
+% To include notes, define \Presenter before reading this file.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage[scale=.96]{tgheros}
+\usepackage{booktabs}
+\usefonttheme{professionalfonts}
+\input{results}
+\graphicspath{{figures/}}
+\definecolor{Navy}{HTML}{112F47}
+\definecolor{Ink}{HTML}{203E52}
+\definecolor{Teal}{HTML}{006E67}
+\definecolor{Rust}{HTML}{A03F18}
+\definecolor{Muted}{HTML}{466174}
+\definecolor{Mint}{HTML}{76E2CE}
+\setbeamercolor{normal text}{fg=Ink,bg=white}
+\setbeamercolor{frametitle}{fg=Navy}
+\setbeamercolor{structure}{fg=Teal}
+\setbeamercolor{alerted text}{fg=Rust}
+\setbeamersize{text margin left=9mm,text margin right=9mm}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{frametitle}{\vspace{4mm}\raggedright
+  \color{Navy}\fontsize{17}{20}\selectfont\bfseries\insertframetitle\par}
+\setbeamertemplate{note page}[plain]
+\newcommand{\speaker}[4]{%
+  \note{\raggedright\color{Ink}\vspace*{6mm}%
+    {\large\bfseries\color{Navy}Presenter notes\hfill #1\par}
+    \vspace{3.5mm}#4\par
+    \vspace{5mm}{\color{Teal}\bfseries #2\par}
+    \vspace{2mm}#3\par}%
+}
+\ifdefined\Presenter
+  \setbeameroption{show notes on second screen=right}
+\fi
+\title{Demand forecasting for FMCG replenishment}
+\author{Business Analytics}
+\hypersetup{pdftitle={Weekly replenishment at 20 Rossmann stores},pdfauthor={Business Analytics},
+  pdfdisplaydoctitle=true,bookmarksopen=true}
+\newcommand{\whichpage}{\insertframenumber\hspace{2pt}/\hspace{2pt}15}
+\newcommand{\sourceinfo}{}
+\newcommand{\jump}{}
+\newcommand{\context}[3]{\renewcommand{\sourceinfo}{#1}%
+  \renewcommand{\jump}{\hyperlink{#2}{\color{Teal}\bfseries #3}}}
+\setbeamertemplate{footline}{%
+  \hspace*{9mm}\begin{minipage}{\dimexpr\paperwidth-18mm\relax}
+  \color{Muted}\fontsize{7.6}{9.2}\selectfont
+  \sourceinfo\hfill\jump\hspace{6mm}{\bfseries\whichpage}\par\vspace{3.4mm}
+  \end{minipage}}
+\renewcommand{\arraystretch}{1.32}
+\setlength{\tabcolsep}{4pt}
+\newcommand{\subhead}[1]{\par{\color{Teal}\bfseries #1\par}\vspace{1.5mm}}
+\newcommand{\stat}[1]{{\color{Teal}\bfseries\fontsize{31}{34}\selectfont #1\par}\vspace{1.4mm}}
+\newcommand{\point}[1]{\par\vspace{3.5mm}{\color{Teal}\bfseries #1\par}}
+\newcommand{\detail}[1]{\par\vspace{2.8mm}{\small\color{Muted}#1\par}}
+\newcommand{\good}[1]{\textcolor{Teal}{\textbf{#1}}}
+\newcommand{\loss}[1]{\textcolor{Rust}{\textbf{#1}}}
+\newcommand{\researchurl}{http://127.0.0.1:18549/}
+\newcommand{\publicurl}{https://fmcg-planning-demo.onrender.com/}
+\newcommand{\darkpage}{\setbeamercolor{background canvas}{bg=Navy}\color{white}}
+\begin{document}
+\pdfbookmark[1]{Weekly replenishment}{start}
+% 01
+{\darkpage
+\begin{frame}[plain,label=cover]
+\color{white}
+{\large\bfseries\color{Mint}Business Analytics\par}
+\vspace{8mm}
+{\fontsize{28}{31}\selectfont\bfseries Demand forecasting for\\FMCG replenishment\par}
+\vspace{6mm}
+{\large A weekly ordering study across 20 Rossmann stores\par}
+\vspace{10mm}
+{\small Observed store turnover \quad / \quad Simulated demand, inventory and costs\par}
+\speaker{TV2}{Can we recommend real orders from these records?}{The study estimates category volumes from store turnover. Real purchasing decisions need item sales, availability, supplier terms and expiry records.}{Ask the class whether a better forecast is enough to justify paying for a new ordering rule. The study uses Rossmann Store Sales from Kaggle and a simulated operating environment.}
+\end{frame}}
+
+% 02
+\context{Report 1.1 \enspace / \enspace Weekly review}{order}{Order example on slide 11}
+\begin{frame}[label=question]{The Friday ordering decision}
+\begin{columns}[onlytextwidth,c]
+\column{.53\textwidth}
+{\fontsize{20}{24}\selectfont\bfseries\color{Navy}How much should each store order before the next delivery?\par}
+\column{.4\textwidth}
+\subhead{Order too little}
+When a shelf empties, recorded sales understate demand.\par
+\vspace{5mm}
+\subhead{Order too much}
+Extra stock ties up cash. Items may expire before they sell.
+\end{columns}
+\vspace{5mm}
+\point{Each Friday, the planner makes 40 decisions across 20 stores and two groups.}
+\speaker{TV2}{Why review the order every Friday?}{The simulation assumes a seven-day purchasing cycle. A different review frequency changes the protection period and would require a new replay.}{The planner works at Friday close. Existing stock and scheduled receipts must cover demand until the new order arrives. Ask which cost a buffer could prevent and which it could create.}
+\end{frame}
+
+% 03
+\context{Report 1.3 and 6.9 \enspace / \enspace Service and cost}{solver}{Selection rules in A5}
+\begin{frame}[label=service]{What counts as a fully served week?}
+\begin{columns}[onlytextwidth,c]
+\column{.34\textwidth}
+\stat{95\%}
+Target for each product group over all stores.
+\detail{One unfilled unit makes that store's week fail for the group.}
+\column{.60\textwidth}
+\subhead{Cycle service}
+Share of weekly cycles with no shortage for a given store and product group.\par
+\vspace{3mm}
+\subhead{Fill rate}
+Share of all requested units that the store sold.\par
+\vspace{3mm}
+\subhead{Operating cost}
+Holding, expiry and shortage costs. We track delivery and setup fees separately.
+\end{columns}
+\point{Each group needs 152 fully served cycles out of 160 in the eight-week test.}
+\speaker{TV2}{Can fill rate be high when cycle service is low?}{Yes. Missing one unit out of a thousand gives a 99.9\% fill rate for the week, yet that week fails the cycle test.}{Each group contributes 20 stores times eight weeks. A high fill rate can coexist with frequent small shortages. The store rules impose a separate expiry limit in selection. The budget variant instead applies both limits across the network.}
+\end{frame}
+
+% 04
+\context{\href{https://www.kaggle.com/c/rossmann-store-sales/data}{Kaggle, Rossmann Store Sales} \enspace / \enspace Report 2}{allocation}{Worked example in A1}
+\begin{frame}[label=cohort]{What the Rossmann data can tell us}
+\begin{columns}[onlytextwidth,c]
+\column{.39\textwidth}
+\stat{\BAStoreDays}
+{\large observed store days\par}
+\detail{January 2013 to July 2015\\Four store types, five stores each}
+\column{.55\textwidth}
+\subhead{Recorded at the store}
+Daily turnover, opening status, promotions and holidays.\par
+\vspace{4mm}
+\subhead{Modeled for each product group}
+Unit demand, selling price, supplier lead time, inventory, shelf life and the cost of waste.
+\end{columns}
+\vspace{4mm}
+\point{The two simulated groups give us \BAPanelSize{} daily records. Real purchase orders would require product and supplier records.}
+\speaker{TV1}{Why select only 20 stores?}{Five stores per type let us compare different trading patterns in a manageable sample. The balanced mix may differ from the actual chain.}{The full Kaggle file has \BARawRows{} rows across \BAStores{} stores. We used the initial 655 days to check coverage, then sampled five eligible stores per type with seed 42. We cannot assume that these stores represent the whole chain.}
+\end{frame}
+
+% 05
+\context{Report 2.3--2.4 \enspace / \enspace Simulation assumptions}{allocation}{Turnover calculation in A1}
+\begin{frame}[label=assumptions]{How store turnover becomes unit demand}
+We split daily turnover between two groups. For each group, we divide its allocated turnover by the discounted unit price and round to whole units.\par
+\vspace{4mm}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+\textbf{Group} & \textbf{List price} & \textbf{Promo discount} & \textbf{Lead time} & \textbf{Shelf life}\\
+\midrule
+Short life & 4.50 & 10--25\% & 1--4 days & 10 days\\
+Long life & 8.00 & 5--15\% & 4--7 days & 90 days\\
+\bottomrule
+\end{tabular*}
+\detail{The sales mix depends on the store, weekday, promotions and a seasonal weather proxy. Prices use simulated currency.}
+\point{With only ten days of shelf life, a large reserve can quickly turn into waste.}
+\speaker{TV1}{Which values did Rossmann record?}{Rossmann recorded store turnover and calendar information. Group shares, discounts, prices, supply times and stock levels come from the simulation.}{A larger discount increases the estimated volume at fixed turnover. This effect is mechanical, so the promotion comparison cannot identify the causal increase in sales. See the allocation example for store 93.}
+\end{frame}
+
+% 06
+\context{Report 3.2--3.5 \enspace / \enspace Development period through 17 October 2014}{patterns}{Weekday comparisons in A2}
+\begin{frame}[label=eda]{Demand repeats weekly at store 93}
+\begin{columns}[onlytextwidth,c]
+\column{.60\textwidth}
+\includegraphics[width=\linewidth]{eda_stl.png}
+\column{.36\textwidth}
+\subhead{Long-life goods}
+The weekly pattern persists as the trend changes. Demand correlations reach \BAAcfWeek{} at 7 days and \BAAcfTwo{} at 14 days.\par
+\vspace{4mm}
+\subhead{Across the 40 series}
+Promotions coincided with \BAPromoPeaks{} of \BAPeaks{} unusually high observations.
+\end{columns}
+\point{We kept the peaks and used both weekly lags and the promotion calendar.}
+\speaker{TV2}{Why keep peaks in the training data?}{Many coincide with promotions. Removing those days would discard recurring demand signals. The calendar gives the model a way to anticipate them.}{The chart shows robust weekly STL decomposition on the development period only. The residual flags possible surprises. Check the calendar before discarding spikes. Promotion timing and simulated pricing both affect the pattern.}
+\end{frame}
+
+% 07
+\context{Report 4.1 and 5.3 \enspace / \enspace Matched training experiment}{features}{Feature checks in A3}
+\begin{frame}[label=stockouts]{Zero sales can hide unmet demand}
+\begin{columns}[onlytextwidth,c]
+\column{.39\textwidth}
+\stat{\BACensored}
+daily records showed zero sales despite demand at an open store.
+\detail{The ledger recorded shortages on \BAStockouts{} store-category days in total.}
+\column{.55\textwidth}
+\subhead{Which history should the model learn from?}
+{\small Errors in units on the same \BAForecastN{} forecasts of simulated demand.\par}
+\vspace{2mm}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+\textbf{History} & \textbf{MAE} & \textbf{RMSE} & \textbf{Bias}\\
+\midrule
+\BAProxy
+\bottomrule
+\end{tabular*}
+\detail{Positive bias means underforecasting.}
+\end{columns}
+\point{Training on fulfilled sales raised mean absolute error by 24.10 units. Flag stockouts separately from closures.}
+\speaker{TV1}{Can a live system observe unmet demand?}{A sales ledger alone cannot tell us what customers wanted after stock ran out. Record availability and flag stockout periods before estimating demand.}{Both fits use LightGBM. We change the training labels and their lagged history, then score both against the same demand. The simulated ledger exposes lost sales. In production, stock availability records would be essential.}
+\end{frame}
+
+% 08
+\context{Report 4.3 and 5.1 \enspace / \enspace Chronological validation}{features}{Feature checks in A3}
+\begin{frame}[label=timeline]{How we separated model selection from testing}
+\centering
+\includegraphics[width=.88\linewidth]{timeline.png}\par
+\vspace{2mm}\raggedright
+We compared moving averages, weekly repetition, Holt--Winters and 16 LightGBM settings over four 14-day validation periods.
+\point{We chose LightGBM by validation MAE, calibrated forecast errors for eight weeks and selected ordering rules over the next 16 weeks.}
+\speaker{TV3}{Why use a chronological split?}{A random split can expose the model to later trading conditions. We move the forecast date forward and fit on information available at each earlier date.}{Our first training cutoff was 17 October 2014. Validation ended 12 December, calibration ended 6 February 2015, and policy selection ended 29 May. The eight inventory weeks end on 24 July. Forecast targets continue through 31 July. Each fit only uses labels available at its cutoff.}
+\end{frame}
+
+% 09
+\context{Report 5.1--5.2 \enspace / \enspace Forecasts for 30 May to 31 July 2015}{features}{Validation results in A3}
+\begin{frame}[label=errors]{LightGBM vs. weekly repetition}
+Mean absolute error fell \good{\BAMaeGain}, from \BARefMae{} to \BABestMae{} units.\par
+\vspace{4mm}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+\textbf{Method} & \textbf{MAE} & \textbf{RMSE} & \textbf{MAPE (\%)} & \textbf{WAPE (\%)} & \textbf{Bias}\\
+\midrule
+\BATest
+\bottomrule
+\end{tabular*}
+\detail{Each model produced \BAForecastN{} forecasts over 50 overlapping 14-day windows for 40 series. MAPE uses the \BAMapeN{} forecasts with positive demand.}
+\point{LightGBM still underestimated demand by 13.38 units on average.}
+\speaker{TV4}{Why is MAPE based on fewer forecasts?}{The denominator is actual demand. We exclude zero targets from MAPE and retain them for MAE and RMSE. The same inclusion rule applies to all three models.}{LightGBM was fitted through 29 May and then held fixed while daily history advanced. Holt--Winters updates its state at each origin. We compare identical origin, series and horizon keys. The forecasts overlap, so the count is not the number of independent outcomes. Bias is demand minus forecast.}
+\end{frame}
+
+% 10
+\context{Report 5.4 and 6.1 \enspace / \enspace Store 93, short-life goods, 5 June 2015}{reserve}{Reserve formula in A4}
+\begin{frame}[label=bands]{Why high coverage can coexist with shortages}
+\begin{columns}[onlytextwidth,c]
+\column{.60\textwidth}
+\includegraphics[width=\linewidth]{order.png}
+\detail{The dashed line shows simulated demand after the forecast date.}
+\column{.35\textwidth}
+\stat{\BACoverage}
+of \BAOpenN{} open-day forecasts had demand inside the nominal 90\% interval.
+\detail{The intervals averaged \BAWidth{} units wide. They may be too conservative.}
+\end{columns}
+\vspace{3mm}
+\point{A week can run short even when daily demand stays inside the band. The reserve uses cumulative errors over the delivery and review period.}
+\speaker{TV4}{Does coverage above 90\% prove the intervals are better?}{An overly wide interval also covers most outcomes. Compare width and the interval score, then evaluate the actual inventory policy separately.}{The plot illustrates one series. The coverage figure covers all series and horizons. We retained signed error percentiles in all 28 group and horizon choices. Repeated dates reduce the amount of independent evidence. The next example switches to long-life goods and an earlier Friday.}
+\end{frame}
+
+% 11
+\context{Research API \enspace / \enspace 29 May 2015, long-life goods}{demo}{Demo links and inputs in A8}
+\begin{frame}[label=order]{Store 93 needs 266 cases of 12 units}
+\begin{columns}[onlytextwidth,c]
+\column{.51\textwidth}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lr@{}}
+\toprule
+\textbf{Order calculation} & \textbf{Units}\\
+\midrule
+14-day forecast & 5,163.2\\
+Plus safety stock & 1,067.5\\
+Less stock on hand & 1,167\\
+Less inbound stock & 1,880\\
+\midrule
+Before case rounding & 3,183.7\\
+\good{Order quantity} & \good{3,192}\\
+\bottomrule
+\end{tabular*}
+\column{.43\textwidth}
+\subhead{Why 14 days?}
+The supplier takes seven days. The planner reviews orders every seven days.\par
+\vspace{4mm}
+\subhead{When does stock arrive?}
+Processing starts on 30 May. Stock on hand and earlier orders must cover demand until 6 June.
+\end{columns}
+\point{\href{\researchurl}{Open the local demo.} Add 120 units on hand. The order drops to 3,072 units.}
+\speaker{TV3}{Why does shortening the chart to one day leave the order unchanged?}{The display setting controls visible forecasts only. The planner still needs supply for the lead time plus the full seven-day review cycle.}{In Demand Forecasting, use the standard rule and the research profile. Keep commitments at zero and case size at 12. Set stock to 1,167 and inbound to 1,880. Try one display day, then 14. Change stock to 1,287. The fixed release and the API stock inputs differ from the weekly policy replay.}
+\end{frame}
+
+% 12
+\context{Report 6.10 \enspace / \enspace 320 store-category weeks, 30 May to 24 July 2015}{solver}{Selection rules in A5}
+\begin{frame}[label=policies]{No rule met the 95\% target in both groups}
+\small
+The group rule reached \BAService{} overall. Long-life goods fell short of the target, and more than twice as many units expired as under the standard rule.\par
+\vspace{3mm}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+\textbf{Rule} & \textbf{Long life} & \textbf{Short life} & \textbf{Overall} & \textbf{Expired} & \textbf{Operating cost}\\
+\midrule
+Standard reserve & 94.4\% & 87.5\% & \BABaseService & 2,422 & \BABaseCost\\
+By group & 94.4\% & 96.9\% & \BAService & \loss{5,142} & \BASelectedCost\\
+By store and group & 94.4\% & 90.6\% & \BAPortfolioService & \BAOriginalExpiry & \good{139,628}\\
+\bottomrule
+\end{tabular*}
+\detail{Percentages measure weeks without shortages. Costs use simulated currency before setup and early delivery fees. Each group contributes 160 weeks.}
+\point{Store rules saved \BAGross{} and reduced unmet demand by \BAAvoided{} units.}
+\speaker{TV4}{Why reject the rule that reached 95.6\%?}{Long-life service was 94.4\%. The group rule also raised expiry from 2,422 to 5,142 units and increased operating cost by about 9,951.}{The group rule has no hard expiry cap. Store rules cap expiry in selection and allow early delivery for short-life goods. Inventory forecasts use weekly refits and matched initial lots. We designed the second comparison after seeing the first results. It needs new dates for independent confirmation.}
+\end{frame}
+
+% 13
+\context{Report 6.11--6.12 \enspace / \enspace Eight-week comparison with the standard reserve}{fees}{Break-even fees in A6}
+\begin{frame}[label=returns]{Neither rollout covered its setup costs}
+\begin{columns}[onlytextwidth,c]
+\column{.56\textwidth}
+{\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+\textbf{Test results} & \textbf{Store rules} & \textbf{Budget plan}\\
+\midrule
+Stores changed & \BAChanged & \BAPlanStores\\
+Setup cost & \BASetup & \BAPlanSetup\\
+Operating savings & \BAGross & \BAPlanGross\\
+Net savings & \loss{\BANet} & \loss{\BAPlanNet}\\
+Return on setup & \BAROI & \BAPlanReturn\\
+Cycle service & \BAPortfolioService & \BAPlanService\\
+\bottomrule
+\end{tabular*}}
+\column{.39\textwidth}
+\subhead{Same fees for both plans}
+Each changed store costs 500 to set up. Early delivery is free.\par
+\vspace{3mm}
+\subhead{Why only eight stores?}
+The budget plan counts setup costs when choosing stores. It caps spending at 10,000 and targets 95\% service across the network.
+\end{columns}
+\point{The budget plan projected a gain of \BAPlanExpected{} from earlier data. In the following eight weeks it lost 2,143.90.}
+\speaker{TV5}{How can the smaller loss produce a worse return?}{The eight-store plan loses 2,143.90 on 4,000 of setup. The larger plan loses 4,076.38 on 9,000. Dividing by the smaller investment gives the more negative rate.}{The store rules pick actions before setup fees. The budget solver uses half the first 16 weeks of operating costs to project eight weeks, then charges setup once. The smaller plan loses less money but earns a worse percentage return. Refer to A6 for the fee sensitivity.}
+\end{frame}
+
+% 14
+\context{Report 7.2--7.3 \enspace / \enspace Monitoring and retraining}{demo}{Monitoring demo in A8}
+\begin{frame}[label=monitor]{When should the team replace the model?}
+\begin{columns}[onlytextwidth,c]
+\column{.54\textwidth}
+\subhead{Review forecast errors}
+{\small Flag a series when its 14-day MAE exceeds both 10 units and 1.25 times its calibration MAE for two consecutive days.\par}
+\vspace{3mm}
+{\small\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+\textbf{Replay} & \textbf{Forecasts} & \textbf{Flagged} & \textbf{Episodes}\\
+\midrule
+\BAMonitoring
+\bottomrule
+\end{tabular*}}
+\column{.40\textwidth}
+\subhead{Separate retraining trial}
+\stat{\BAUpdateGain}
+reduction in MAE across \BATrialRows{} matched forecasts, below the 5\% threshold.
+\end{columns}
+\detail{From day eight, the stress test adds 1,000 units per store and group on open days. The retraining trial uses ordinary demand.}
+\point{Keep the model. Check missing labels, stockouts and promotions first.}
+\speaker{TV5}{Does the demand shock prove that retraining would help?}{It tests alert sensitivity. We evaluate a replacement separately on ordinary outcomes. Its MAE improved from 51.52 to 50.64, below the required reduction.}{Require at least seven observations within the rolling window for each store, group and horizon. Consecutive alerts form an episode. A challenger trained through 26 June also needs no increase in WAPE or cost, no service loss and human approval. Show the monitoring replay in A8.}
+\end{frame}
+
+% 15
+{\darkpage
+\begin{frame}[plain,label=decision]
+\color{white}
+{\color{Mint}\bfseries Recommendation\par}
+\vspace{4mm}
+{\fontsize{21}{24}\selectfont\bfseries Keep the current ordering rule\par}
+\vspace{6mm}
+\begin{columns}[onlytextwidth,T]
+\column{.47\textwidth}\color{white}
+{\color{Mint}\bfseries Why consider store 733?\par}
+\vspace{2mm}
+It ranked first for savings among eligible stores in the initial 16 weeks. Over the next eight, unfilled units fell from 737 to 28 with no extra expiry.
+\column{.47\textwidth}\color{white}
+{\color{Mint}\bfseries What would justify a trial?\par}
+\vspace{2mm}
+Operating savings were 496.16. A setup fee of 500 left a loss of 3.84. Only test the change if setup and extra delivery fees together fall below 496.16.
+\end{columns}
+\vspace{6mm}
+{\bfseries\color{Mint}We reused the original eight test weeks. Verify supplier quotes and compare the pilot with a similar store on new dates.\par}
+\vspace{5mm}
+{\small\hyperlink{pilot}{Pilot evidence in A7}\quad / \quad\hyperlink{demo}{Demo in A8}\hfill Report 8.1--8.4 \quad 15 / 15\par}
+\speaker{TV2}{What would change the recommendation?}{Obtain supplier quotes below the simulated savings. Collect new weeks with a control store and verify that cost falls without worse expiry or service.}{The store was selected for fewer shortages, no additional expiry and positive operating savings on earlier weeks. The subsequent test had 15 fully served cycles out of 16. The eight-week saving is a scenario estimate. Stop a trial if waste increases without a service gain.}
+\end{frame}}
+\input{FMCG_appendix}
+\end{document}

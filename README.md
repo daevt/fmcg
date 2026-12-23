@@ -68,6 +68,12 @@ Use `uv run python tools/check_role.py TV1 --list` to see one person's notebooks
 
 Run `uv run python reports/generate_results.py` after notebook 23 and compile with `tectonic reports/FMCG.tex`. The tracked TeX, result macros and report figures also allow recompilation without rerunning the notebooks. The slide builder requires Node.js and the bundled `@oai/artifact-tool` module. Set `RUNTIME_NODE_MODULES` to the containing node_modules directory and run `node reports/build_slides.mjs - artifacts/rebuilt.pptx`. See the source header for optional validation helpers.
 
+### Beamer presentation
+
+Use the [audience slides](reports/FMCG_Beamer.pdf) for the talk and the [presenter copy](reports/FMCG_Presenter.pdf) for rehearsal. The first 15 slides follow the PowerPoint speaking order. Footer links open eight supporting pages. Keep the [PowerPoint](reports/FMCG.pptx) for the course submission.
+
+With TeX Live installed, run `latexmk -pdf -outdir=build FMCG_Beamer.tex FMCG_Presenter.tex` from `reports/`. Both files use the tracked `results.tex`, `FMCG_appendix.tex` and figures. For the local links on slides 11 and A8, start `uv run python tools/demo.py --bundle --api 18049 --ui 18549` from the repository root. The public demo has separate synthetic data.
+
 ## Deployment status
 
 The private [daevt/fmcg](https://github.com/daevt/fmcg) repository contains the research history on `role/ba-main` and a separate [role/demo](https://github.com/daevt/fmcg/tree/role/demo) branch for Render. Follow [deployment instructions](docs/deployment.md) for the private release bundle, Docker, Nginx and Render. Do not publish raw Kaggle files, credentials, notebook outputs or the private release archive.

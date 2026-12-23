@@ -1,0 +1,154 @@
+% Supporting material. Each page links back to the corresponding discussion.
+\pdfbookmark[1]{Supporting evidence}{support}
+\renewcommand{\whichpage}{A\the\numexpr\insertframenumber-15\relax}
+\context{Report 2.3 \enspace / \enspace Simulation}{assumptions}{Back to slide 5}
+\begin{frame}[label=allocation]{A1 \quad How did we split one day's turnover?}
+On 7 January 2013, store 93 recorded turnover of \BAExampleSales. We assigned a share to short-life goods and allocated the rest to long-life goods.\par
+\vspace{3mm}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+\textbf{Product group} & \textbf{Share} & \textbf{Turnover} & \textbf{Unit price} & \textbf{Units}\\
+\midrule
+\BAAllocation
+\bottomrule
+\end{tabular*}
+\detail{Each store starts with a short-life share of 20--40\%. Friday through Sunday adds 2.5 percentage points, as does a promotion. We also vary the share with the simulated season.}
+\point{Both allocations sum to the recorded turnover before we round unit counts.}
+\speaker{TV1}{Can the rounded unit counts reproduce turnover exactly?}{Whole units can leave a rounding difference of up to half the unit price for each category. The allocated turnover itself reconciles before rounding.}{The shares displayed here are rounded. The calculation uses full precision. Both unit prices and product volumes depend on assumptions. Lower prices mechanically imply more units at fixed turnover.}
+\end{frame}
+
+\context{Report 3.2 \enspace / \enspace Matched weekday analysis}{eda}{Back to slide 6}
+\begin{frame}[label=patterns]{A2 \quad Demand on promotion days}
+\begin{columns}[onlytextwidth,c]
+\column{.63\textwidth}
+\includegraphics[width=\linewidth]{eda_patterns.png}
+\column{.33\textwidth}
+\stat{+\BAPromoGap}
+units per day, the median gap across \BAPromoGroups{} comparisons within the same store, group and weekday.
+\detail{Short life \quad +298 units\\Long life \hspace{3mm} +170 units}
+\end{columns}
+\point{The assumed discounts account for part of the difference. These comparisons cannot isolate the causal effect of a promotion.}
+\speaker{TV2}{Why match weekdays?}{Demand and promotion schedules both vary by weekday. Matching removes some calendar differences, but customers and pricing can still differ.}{For each series and weekday with both types of trading day, subtract mean regular demand from mean promotional demand. Take the median across the resulting comparisons. White cells lack trading days.}
+\end{frame}
+
+\context{Report 4.1--5.1 \enspace / \enspace Training and validation}{timeline}{Back to slide 8}
+\begin{frame}[label=features]{A3 \quad Inputs available on the forecast date}
+\begin{columns}[onlytextwidth,T]
+\column{.445\textwidth}
+\subhead{Available inputs}
+{\small We used demand lags of 1, 7, 14, 21 and 28 days, recent averages, store attributes, opening plans, holidays and promotions.\par}
+\vspace{3mm}
+\subhead{Checks against future information}
+{\small Each training fold set its own category codes, medians and scales. Changing later demand left all earlier inputs unchanged.\par}
+\column{.515\textwidth}
+\subhead{Four validation periods}
+{\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Method & MAE & RMSE & MAPE & Bias\\
+\midrule
+\BAModels
+\bottomrule
+\end{tabular*}}
+\detail{MAPE is a percentage. Other errors use units.}
+\end{columns}
+\point{No dates were missing. We excluded \BAWarmRows{} cases with incomplete histories.}
+\speaker{TV3}{Why does validation MAE differ from the later test?}{The validation periods occurred earlier and informed model selection. The later comparison uses a different calendar and more history at the training cutoff.}{We fit through 17 October, 31 October, 14 November and 28 November 2014. Each validation block has 14 target dates. The table compares validation errors, whereas slide 9 covers later forecasts. Features exclude future turnover, customer counts and realized sales.}
+\end{frame}
+
+\context{Report 5.4 and 6.1 \enspace / \enspace Standard reserve}{bands}{Back to slide 10}
+\begin{frame}[label=reserve]{A4 \quad Safety stock over the full order period}
+For supplier lead time \(L\), cover \(P=L+7\) days. For each complete calibration period, add daily demand errors over those \(P\) days.
+\[
+ B_P=\max\!\left(0,\ Q_{0.95}\!\left[\sum_{h=1}^{P}(D_h-\widehat D_h)\right]\right)
+\]
+{\small We estimate this reserve separately by forecast method, product group and protection period. Daily errors can offset or reinforce one another.\par}
+\vspace{3mm}
+\subhead{Ordering rule}
+{\small Add the reserve multiplied by \(k\) to forecast demand. Subtract stock on hand and timely receipts, then add prior commitments. Round positive quantities up to full cases, subject to space and shelf-life limits.\par}
+\point{For store 93 on 29 May, the standard rule uses \(k=1\) and \(P=14\). A requirement of 3,183.7 units rounds up to 3,192.}
+\speaker{TV4}{Why use a percentile of the sum?}{A positive error on Monday and a negative error on Tuesday can offset each other. Summing daily upper limits would ignore this and can inflate safety stock.}{The baseline buffer is the positive part of the 95th percentile of cumulative demand minus forecast. The daily interval uses the 5th and 95th percentiles at each horizon. Summing daily upper bounds would lose the dependence along each forecast path.}
+\end{frame}
+
+\context{Report 6.4, 6.9 and 6.12 \enspace / \enspace Selection over 16 weeks}{policies}{Back to slide 12}
+\begin{frame}[label=solver]{A5 \quad Which rules had to meet the expiry limit?}
+\small
+\textbf{Group rule.} One reserve setting per group. It seeks 95\% service in that group without a hard cap on expiry.\par
+\vspace{2.6mm}
+
+\textbf{Store rules.} Choose one of five reserve multipliers for each store and group. Short-life goods can arrive a day earlier. Each group's expiry must stay within its standard allowance.\par
+\vspace{1.5mm}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+\textbf{Group} & \textbf{Needed} & \textbf{Served} & \textbf{Expired} & \textbf{Limit} & \textbf{Feasible}\\
+\midrule
+\BASolver
+\bottomrule
+\end{tabular*}
+\detail{Short-life goods fell four cycles short. The solver maximized service within the expiry limit, then minimized cost at that service level.}
+\point{The budget plan sets network limits. It served 608 of 640 cycles in selection and 297 of 320 in testing.}
+\speaker{TV4}{What happens if a group cannot reach 95\%?}{Under the store rules the solver keeps the expiry limit, finds the highest feasible service and minimizes cost among those choices. This happened for short-life goods.}{The reserve multipliers were 0, 0.5, 1, 1.5 and 2. We refit the forecasting model weekly in the policy simulation. Every alternative starts with identical lots and incoming orders after a 13-week warm-up. The budget model also charges setup once per changed store.}
+\end{frame}
+
+\context{Report 6.11--6.12 \enspace / \enspace Fee sensitivity}{returns}{Back to slide 13}
+\begin{frame}[label=fees]{A6 \quad What can the 18 stores afford?}
+\small
+The store rules saved \BAGross{} before fees. With a setup cost \(F\) per changed store and a premium \(p\) per early delivery, the break-even condition is
+\[
+  \BAChanged F + \BAEarlyOrders p = 4{,}923.62 .
+\]
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
+\toprule
+\textbf{Setup per store} & \textbf{Total setup} & \textbf{Operating savings} & \textbf{Net savings} & \textbf{ROI}\\
+\midrule
+\BAInvestments
+\bottomrule
+\end{tabular*}
+\detail{The table holds the orders fixed and assumes free early delivery. With setup at 250 per store, the plan can absorb up to \BACheapExpress{} per early shipment.}
+\point{With no delivery premium, setup breaks even at \BASetupCap{} per changed store.}
+\speaker{TV5}{What if a supplier charges for faster delivery?}{Each extra unit of premium applies to 48 orders. At a setup charge of 250 per store, a premium of 10 would turn a gain of 423.62 into a loss of 56.38.}{Repricing one fixed set of orders differs from selecting a new plan under a budget. ROI is net savings divided by total setup cost. At a zero setup cost it is undefined. We do not annualize the simulated eight-week return.}
+\end{frame}
+
+\context{Report 6.12 and 8.1 \enspace / \enspace Candidate chosen before testing}{decision}{Back to slide 15}
+\begin{frame}[label=pilot]{A7 \quad Why did store 733 qualify for a trial?}
+\small
+During selection, four stores reduced shortages, avoided extra expiry and saved money. Store 733 ranked first by operating savings. We then tested its two groups over eight later weeks.\par
+\vspace{2mm}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+\textbf{Group} & \(\boldsymbol{k}\) & \textbf{Lead days} & \textbf{Unfilled} & \textbf{Expired} & \textbf{Savings}\\
+\midrule
+\BAPilotGroups
+\bottomrule
+\end{tabular*}
+\detail{The changes run from standard to store rules. Short-life goods accounted for all of the gain. Long-life goods cost more despite fewer shortages.}
+\point{Across the network, all \BAEarlyLoss{} unfilled units under the store rules occurred before that week's order could arrive. Check previous orders and delivery times first.}
+\speaker{TV2}{Would a short-life-only trial work better?}{That group saved 837.90 before fees in the replay. Choosing it after seeing the outcome risks an optimistic result. Test the narrower option on new weeks first.}{At 733, complete weekly cycles increased from 14 to 15 of 16. The test had eight accelerated shipments. The store analysis reused weeks from the initial comparison. Collect new operational data and retain a comparable control store before expanding the policy.}
+\end{frame}
+
+\context{Report 7.1--7.3 and Appendix A \enspace / \enspace Streamlit and FastAPI}{decision}{Back to slide 15}
+\begin{frame}[label=demo]{A8 \quad How to reproduce the order and the alert}
+\begin{columns}[onlytextwidth,T]
+\column{.47\textwidth}
+\subhead{\href{\researchurl}{Local research dashboard}}
+{\small Store 93, long life, 29 May 2015. In Demand Forecasting, choose Standard and set inbound to 1,880 and case size to 12.\par}
+\vspace{2mm}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrr@{}}
+\toprule
+\textbf{On hand} & \textbf{Order} & \textbf{Cases}\\
+\midrule
+1,167 & 3,192 & 266\\
+1,287 & 3,072 & 256\\
+\bottomrule
+\end{tabular*}
+\column{.47\textwidth}
+\subhead{\href{\publicurl}{Public synthetic dashboard}}
+{\small Use store 9001 for the order example. The public version uses different data, so the quantities will differ.\par}
+\vspace{3mm}
+\subhead{Model Monitoring}
+{\small Choose a seven-day horizon and 20 June 2015. Compare recorded demand, late labels and the demand shock at the same cutoff.\par}
+\end{columns}
+\point{\href{https://fmcg-planning-demo.onrender.com/api/docs}{Open the FastAPI documentation} and check the active data profile.}
+\speaker{TV5}{What if the hosted demo is slow?}{Use the local research profile and the same store 93 inputs. The public site uses generated stores. Confirm the active profile before explaining a different result.}{Open the dashboard before presenting. On the local release, switch the forecast display from one to 14 days to show that the order stays fixed. In monitoring, compare matched observations and alert episodes. The application simulates orders and does not submit purchases.}
+\end{frame}

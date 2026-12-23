@@ -13,6 +13,7 @@ artifacts/
 .release/
 local.yaml
 reports/build/
+reports/~$*.pptx
 .reports-build/
 *.log
 *.aux
