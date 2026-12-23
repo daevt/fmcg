@@ -3,19 +3,21 @@
 import json
 import logging
 import math
-from datetime import date
+from datetime import date, timedelta
 from functools import lru_cache
 from importlib.util import find_spec
+from typing import Literal
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from fmcg.inference import forecast
 from fmcg.inventory import reorder
-from fmcg.paths import OUT
+from fmcg.paths import CONFIG, OUT
 
 from .analysis import router as analysis_router
+from .scenarios import BudgetInput, budget_plan
 from .scenarios import router as scenarios_router
 
 log = logging.getLogger(__name__)
@@ -46,6 +48,29 @@ class ForecastInput(BaseModel):
     committed: int = Field(default=0, ge=0, strict=True)
     pack: int = Field(default=1, ge=1, strict=True)
     capacity: int | None = Field(default=None, ge=0, strict=True)
+    policy: Literal["standard", "optimized", "custom"] = "standard"
+    multiplier: Literal[0, 0.5, 1, 1.5, 2] | None = None
+    lead: int | None = Field(default=None, ge=1, le=7, strict=True)
+
+    @model_validator(mode="after")
+    def check_policy(self):
+        if self.policy != "custom" and (self.multiplier is not None or self.lead is not None):
+            raise ValueError("Only custom orders can override the multiplier or lead")
+        return self
+
+
+@lru_cache(maxsize=1)
+def store_choices(folder):
+    path = folder / "store_choices.csv"
+    if not path.exists():
+        return {}
+    try:
+        rows = pd.read_csv(path)
+        if not rows.phase.eq("selection").all() or rows.duplicated(["store", "category"]).any():
+            raise ValueError("Invalid locked rules")
+        return {(r.store, r.category): r for r in rows.itertuples()}
+    except (OSError, ValueError, KeyError, AttributeError) as exc:
+        raise HTTPException(503, "Store policy release unavailable.") from exc
 
 
 @lru_cache(maxsize=1)
@@ -139,6 +164,70 @@ def catalog():
     return load_release()[1].to_dict("records")
 
 
+class WeeklyRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    model_version: str
+    selected: ForecastInput
+    budget: BudgetInput | None = None
+
+
+@app.post("/api/orders/weekly")
+def weekly_orders(request: WeeklyRequest):
+    """Export a single review date. Manual inventory overrides belong to the selected series."""
+    selected = request.selected
+    manifest, catalog, _, _ = load_release()
+    if request.model_version != manifest["version"]:
+        raise HTTPException(409, "The model version changed. Reload the planner.")
+    scope = catalog[catalog.origin.eq(selected.origin)]
+    if not (scope.store.eq(selected.store) & scope.category.eq(selected.category)).any():
+        raise HTTPException(404, "Unsupported planning key.")
+    rules = {}
+    if request.budget is not None:
+        result = budget_plan(request.budget)
+        if result["status"] == "infeasible":
+            raise HTTPException(422, "No feasible budget plan.")
+        rules = {(r["store"], r["category"]): r for r in result["rules"]}
+        if set(rules) != set(zip(scope.store, scope.category)):
+            raise HTTPException(503, "Incomplete budget plan.")
+    output = []
+    for row in scope.itertuples():
+        key = (row.store, row.category)
+        if key == (selected.store, selected.category):
+            item = selected
+        else:
+            policy = "optimized" if selected.policy == "optimized" else "standard"
+            item = ForecastInput(
+                store=row.store, category=row.category, origin=row.origin, policy=policy
+            )
+        if rules:
+            rule = rules[key]
+            item = item.model_copy(
+                update={"policy": "custom", "lead": rule["lead"], "multiplier": rule["multiplier"]}
+            )
+        response = planning(item)
+        lead = response["lead_time_days"]
+        output.append(
+            {
+                "model_version": response["model_version"],
+                "review_date": row.origin,
+                "next_review": row.origin + timedelta(days=7),
+                "store": row.store,
+                "category": row.category,
+                "policy": "budget" if rules else item.policy,
+                "multiplier": response["plans"][item.policy]["multiplier"],
+                "lead_days": lead,
+                "arrival": row.origin + timedelta(days=lead + 1),
+                "stock": response["stock"],
+                "inbound": response["inbound"],
+                "reserved": item.committed,
+                "pack": item.pack,
+                "capacity": item.capacity,
+                **response["order"],
+            }
+        )
+    return output
+
+
 @app.post("/api/forecast")
 def planning(request: ForecastInput):
     """Estimate demand for 1 to 14 days and size a weekly order using lead time plus 7 days."""
@@ -167,20 +256,36 @@ def planning(request: ForecastInput):
         (receipts > cutoff) & (receipts <= cutoff + pd.Timedelta(days=lead + 7))
     ]
     inbound = int(pending.sum()) if request.inbound is None else request.inbound
-    buffer = float(buffers.get((request.category, lead + 7), float("nan")))
-    if not math.isfinite(buffer) or buffer < 0:
-        raise HTTPException(503, "Safety stock is missing for this product group and lead time.")
-    order = reorder(
-        estimates.prediction.tolist(),
-        lead,
-        stock,
-        inbound,
-        buffer,
-        int(last.shelf_life_days),
-        committed=request.committed,
-        pack=request.pack,
-        capacity=request.capacity,
-    )
+
+    def calculate(delay, multiplier):
+        buffer = float(buffers.get((request.category, delay + 7), float("nan")))
+        if not math.isfinite(buffer) or buffer < 0:
+            raise HTTPException(503, "Safety stock is missing for this product group and lead time.")
+        order = reorder(
+            estimates.prediction.tolist(),
+            delay,
+            stock,
+            inbound,
+            buffer * multiplier,
+            int(last.shelf_life_days),
+            committed=request.committed,
+            pack=request.pack,
+            capacity=request.capacity,
+        )
+        return {"lead": delay, "multiplier": multiplier, "order": order}
+
+    plans = {"standard": calculate(lead, 1)}
+    if cutoff >= pd.Timestamp(CONFIG["policy_end"]):
+        rule = store_choices(OUT).get((request.store, request.category))
+        if rule and rule.model == manifest["champion"] and rule.regular_lead == lead:
+            plans["optimized"] = calculate(int(rule.lead), float(rule.multiplier))
+    if request.policy == "custom":
+        multiplier = 1 if request.multiplier is None else request.multiplier
+        plans["custom"] = calculate(request.lead or lead, multiplier)
+    if request.policy not in plans:
+        raise HTTPException(404, "No locked store policy is available for this issue date.")
+    selected = plans[request.policy]
+    order = selected["order"]
     daily = estimates.head(request.days)[["date", "horizon", "prediction", "lower", "upper"]].copy()
     history = past.tail(56)[
         ["date", "demand_units", "sales_units", "lost_units", "target_observed"]
@@ -195,7 +300,10 @@ def planning(request: ForecastInput):
         "model_version": manifest["version"],
         "stock": stock,
         "inbound": inbound,
-        "lead_time_days": lead,
+        "lead_time_days": selected["lead"],
+        "policy": request.policy,
+        "plans": plans,
+        "delta_quantity": order["quantity"] - plans["standard"]["order"]["quantity"],
         "order": order,
         "history": history.to_dict("records"),
         "forecast": daily.round(4).to_dict("records"),

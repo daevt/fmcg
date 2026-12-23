@@ -4,12 +4,14 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from dashboard.budget import budget_planner
 from dashboard.display import (
     CATEGORIES,
     COPPER,
     NAVY,
     TEAL,
     date_label,
+    filters,
     forecast_chart,
     get,
     insight,
@@ -18,6 +20,7 @@ from dashboard.display import (
     model,
     plot,
     series_picker,
+    shared_filter,
     title,
 )
 
@@ -53,6 +56,27 @@ def overview():
         f"shortage. The selected policies changed simulated cost by {cost:+,.0f} "
         f"against the standard {model(summary['champion'])} buffer. {action}",
     )
+    if "store_totals" in summary:
+        finance = get("analysis/financial", payload={"policy": "store"})
+        result = finance["summary"]
+        count = result["changed_stores"]
+        threshold = result["max_investment"]
+        limit = f"{threshold / count:,.2f}" if count and threshold is not None else "N/A"
+        with st.container(border=True):
+            title(
+                "Setup break-even and pilot stores",
+                f"At zero express fees, the eight-week break-even setup cost is {limit} per changed store. "
+                f"At 500 each, net savings are {result['net']:+,.2f}.",
+            )
+            if finance["shortlist"]:
+                ids = ", ".join(str(row["store"]) for row in finance["shortlist"])
+                st.write(f"**First pilot · Store {finance['pilot']}**")
+                st.caption(
+                    f"Ranked on the first 16 weeks · {ids}. Each reduced shortages, kept expiry at or below standard "
+                    "and saved operating costs. Confirm supplier fees before a trial."
+                )
+            else:
+                st.caption("No store met the pilot criteria during selection.")
     a, b = st.columns(2, gap="medium")
     with a.container(border=True):
         title("Where the money goes", "Simulated cost by policy on the same test weeks")
@@ -140,20 +164,86 @@ def overview():
         )
 
 
+def shortage_analysis(store, category):
+    rows = pd.DataFrame(get("analysis/shortages", store=store, category=category))
+    totals = rows.sum(numeric_only=True)
+    title(
+        "Shortages in the eight-week test",
+        "Original store rules. A new order placed after close can arrive only after the full supplier lead time.",
+    )
+    metrics(
+        [
+            ("Unfilled units", f"{totals.lost:,.0f}", None, "off"),
+            ("Before delivery", f"{totals.before_delivery:,.0f}", None, "off"),
+            ("Later · above forecast", f"{totals.above_forecast:,.0f}", None, "off"),
+            ("Later · within forecast", f"{totals.within_forecast:,.0f}", None, "off"),
+        ]
+    )
+    if totals.lost:
+        insight(
+            "Timing",
+            f"{totals.before_delivery / totals.lost:.1%} of unfilled units arose before "
+            "the earliest possible receipt from that week's review. Check carryover stock, prior orders "
+            "and review timing. The two later groups compare daily demand with its forecast.",
+        )
+    else:
+        st.success("All demand was filled in this selection.")
+    accelerated = rows[rows.scenario.eq("express")]
+    if not accelerated.empty:
+        title(
+            "What changed with earlier delivery?",
+            "Same stores, forecast model and reserve multipliers. The order calculations adapt to each lead time. "
+            "Operating costs exclude express fees and setup.",
+        )
+        comparison = []
+        for suffix, name in [("_regular", "Regular delivery"), ("", "Earlier delivery")]:
+            comparison.append(
+                {
+                    "Route": name,
+                    "Unfilled units": int(accelerated["lost" + suffix].sum()),
+                    "Expired units": int(accelerated["expired" + suffix].sum()),
+                    "Operating cost": round(accelerated["cost" + suffix].sum(), 2),
+                }
+            )
+        st.dataframe(pd.DataFrame(comparison), hide_index=True, width="stretch")
+    rows["category"] = rows.category.map(CATEGORIES)
+    st.dataframe(
+        rows[
+            ["store", "category", "lost", "before_delivery", "above_forecast", "within_forecast"]
+        ].rename(
+            columns={
+                "store": "Store",
+                "category": "Group",
+                "lost": "Unfilled",
+                "before_delivery": "Before delivery",
+                "above_forecast": "Later · above forecast",
+                "within_forecast": "Later · within forecast",
+            }
+        ),
+        hide_index=True,
+        width="stretch",
+    )
+
+
 def demand():
+    from dashboard.performance import seasonality
+
     catalog = pd.DataFrame(get("catalog"))
+    section = st.radio(
+        "Demand view",
+        ["Demand patterns", "Seasonality & quality", "Shortage analysis"],
+        horizontal=True,
+        key="demand_view",
+    )
     with st.container(border=True):
         a, b = st.columns(2)
-        store = a.selectbox(
-            "Store",
-            [None, *sorted(catalog.store.unique())],
-            format_func=lambda x: "All stores" if x is None else f"Store {x}",
-        )
-        category = b.selectbox(
-            "Product group",
-            [None, *sorted(catalog.category.unique())],
-            format_func=lambda x: CATEGORIES.get(x, "All groups"),
-        )
+        store, category = filters(catalog, a, b, "demand")
+    if section == "Shortage analysis":
+        shortage_analysis(store, category)
+        return
+    if section == "Seasonality & quality":
+        seasonality(store, category)
+        return
     result = get("analysis/store", store=store, category=category)
     daily = pd.DataFrame(result["daily"])
     daily["date"] = pd.to_datetime(daily.date)
@@ -215,8 +305,40 @@ def forecasting():
             store, category, origins = series_picker(catalog, prefix="forecast")
         with right:
             a, b = st.columns(2)
-            origin = a.selectbox("Planning date", origins, format_func=date_label)
+            origin = shared_filter(a, "origin", "Planning date", origins, date_label, "forecast")
             days = b.selectbox("Days shown", range(1, 15), index=13)
+        budget = st.session_state.get("budget_plan")
+        modes = ["Standard", "Optimized", "Custom"]
+        if budget:
+            modes.append("Budget plan")
+        mode = st.radio("Order policy", modes, horizontal=True, key="order_policy")
+        settings = {"policy": mode.lower()}
+        if mode == "Custom":
+            a, b = st.columns(2)
+            settings.update(
+                multiplier=a.select_slider(
+                    "Safety stock multiplier",
+                    [0.0, 0.5, 1.0, 1.5, 2.0],
+                    value=1.0,
+                    format_func=lambda x: f"{x:g}×",
+                    key="order_multiplier",
+                ),
+                lead=b.number_input(
+                    "New shipment lead (days)",
+                    1,
+                    7,
+                    value=None,
+                    placeholder="Standard delivery",
+                    key="order_lead",
+                ),
+            )
+        elif mode == "Budget plan":
+            rule = next(r for r in budget["rules"] if r["store"] == store and r["category"] == category)
+            settings = {"policy": "custom", "multiplier": rule["multiplier"], "lead": rule["lead"]}
+            st.caption(
+                f"Session plan · {budget['test']['changed_stores']} stores changed · "
+                f"{budget['test']['invested']:,.2f} setup · {budget['selection']['service']:.1%} selection service."
+            )
         with st.expander("Stock and ordering constraints"):
             st.caption(
                 "Leave stock and inbound blank to use the modeled closing balance and planned receipts."
@@ -227,20 +349,19 @@ def forecasting():
             committed = c.number_input("Reserved", min_value=0, value=0, step=1)
             pack = d.number_input("Case size", min_value=1, value=1, step=1)
             capacity = e.number_input("Capacity", min_value=0, value=None, step=1)
-    response = get(
-        "forecast",
-        payload={
-            "store": store,
-            "category": category,
-            "origin": origin,
-            "days": days,
-            "inbound": inbound,
-            "stock": stock,
-            "committed": committed,
-            "pack": pack,
-            "capacity": capacity,
-        },
-    )
+    request = {
+        "store": store,
+        "category": category,
+        "origin": origin,
+        "days": days,
+        **settings,
+        "inbound": inbound,
+        "stock": stock,
+        "committed": committed,
+        "pack": pack,
+        "capacity": capacity,
+    }
+    response = get("forecast", payload=request)
     order = response["order"]
     metrics(
         [
@@ -250,12 +371,71 @@ def forecasting():
             ("Inventory position", f"{order['inventory_position']:,}", None, "off"),
         ]
     )
-    insight(
-        "Order logic",
-        f"Cover {response['lead_time_days']} delivery days and 7 review days. "
-        f"Offset demand and safety stock with {response['stock']:,} on hand and {response['inbound']:,} "
-        f"inbound, allowing for {committed:,} reserved. Apply case size, shelf life and capacity limits.",
+    plans = response["plans"]
+    standard = plans["standard"]["order"]
+    selected = plans[response["policy"]]
+    delta = order["quantity"] - standard["quantity"]
+    limits = []
+    if order["limited_by_shelf"]:
+        limits.append("shelf life")
+    if order["limited_by_capacity"]:
+        limits.append("storage capacity")
+    explanation = (
+        f"{selected['lead']} delivery days plus 7 review days at {selected['multiplier']:g}× safety stock. "
+        f"Stock position includes {response['stock']:,} on hand, {response['inbound']:,} inbound "
+        f"and {committed:,} reserved."
     )
+    if mode != "Standard":
+        explanation += (
+            f" Compared with standard, demand changes by "
+            f"{order['expected_demand'] - standard['expected_demand']:+,.0f} units and "
+            f"the reserve by {order['safety_stock'] - standard['safety_stock']:+,.0f}."
+        )
+    if limits:
+        explanation += " Order capped by " + " and ".join(limits) + "."
+    if pack > 1:
+        explanation += f" Orders use whole cases of {pack:,}."
+    insight(mode if mode == "Standard" else f"{mode} · {delta:+,} units", explanation)
+    with st.container(border=True):
+        title(
+            "Order comparison",
+            "Optimized uses the original store rule. All columns share the same stock and supply commitments.",
+        )
+        for column, (name, plan) in zip(st.columns(len(plans)), plans.items()):
+            units = plan["order"]["quantity"]
+            label = mode if name == "custom" else name.title()
+            column.markdown(f"**{label}** · {plan['multiplier']:g}× · {plan['lead']} days")
+            column.write(
+                f"{units:,} units"
+                + (f" ({units - standard['quantity']:+,} vs standard)" if name != "standard" else "")
+            )
+    with st.expander("Weekly order list"):
+        st.caption(
+            "All stores and groups on this planning date. Manual stock and packing inputs apply only "
+            "to the selected series. Custom orders use Standard for other series."
+        )
+        payload = {
+            "model_version": response["model_version"],
+            "selected": request,
+            "budget": budget["assumptions"] if mode == "Budget plan" else None,
+        }
+        if st.button("Prepare weekly orders"):
+            orders = pd.DataFrame(get("orders/weekly", payload=payload))
+            st.session_state.weekly_export = (payload, orders)
+        saved = st.session_state.get("weekly_export")
+        if saved and saved[0] == payload:
+            orders = saved[1]
+            st.download_button(
+                f"Download {len(orders)} orders · {orders.quantity.sum():,} units",
+                orders.to_csv(index=False).encode("utf-8-sig"),
+                f"weekly-orders-{origin}.csv",
+                "text/csv",
+            )
+            st.dataframe(
+                orders[["store", "category", "policy", "quantity", "arrival", "next_review"]],
+                hide_index=True,
+                width="stretch",
+            )
     daily, past = pd.DataFrame(response["forecast"]), pd.DataFrame(response["history"])
     with st.container(border=True):
         title(
@@ -273,9 +453,17 @@ def forecasting():
 
 
 def inventory():
+    view = st.radio(
+        "Analysis", ["Policy comparison", "Budget planner"], horizontal=True, key="inventory_view"
+    )
+    if view == "Budget planner":
+        budget_planner()
+        return
     with st.container(border=True):
         a, b, c = st.columns(3)
-        category = a.selectbox("Product group", list(CATEGORIES), format_func=CATEGORIES.get)
+        category = shared_filter(
+            a, "category", "Product group", list(CATEGORIES), CATEGORIES.get, "inventory"
+        )
         phase = b.selectbox("Period", ["test", "selection"], format_func=str.title)
         scenario = c.selectbox(
             "Scenario",
