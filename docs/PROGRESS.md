@@ -42,6 +42,12 @@ Chạy kiểm thử trước khi tích hợp từng nhánh bằng `--no-ff`. Ch�
 - Sprint 5 đồng bộ bộ lọc, xuất danh sách đặt hàng tuần, phân tích thời điểm thiếu hàng và hiển thị điểm hòa vốn cùng danh sách cửa hàng nên thử. Xem [kịch bản demo](DEMO.md) và [kết quả](V2.md).
 - Đã kiểm tra HTTP và 8 màn hình bằng Streamlit AppTest trên cả hai gói. Kiểm tra kế hoạch ngân sách, 40 dòng đặt hàng và cảnh báo khi nhập doanh số. Đã đối chiếu PDF 39 trang và bộ 15 slide với kết quả nghiên cứu. Trạng thái máy chủ công khai được ghi riêng trong [nhật ký triển khai](deployment.md).
 
+## Sprint 6 · 23/12/2026
+
+- Bổ sung năm module còn thiếu vào gói Render. Bước xuất thử nhập ứng dụng trong môi trường tách biệt để phát hiện phụ thuộc vào thư mục phát triển.
+- Đối chiếu từ điển dữ liệu, kịch bản trình bày, bản Beamer và danh sách kiểm tra trước khi nộp. Hai gói nghiên cứu và mô phỏng đều qua kiểm thử HTTP và tám màn hình trên máy.
+- Đã triển khai [a269e33](https://github.com/daevt/fmcg/commit/a269e33c89fe4fae43348e7f7b0a95c4cc5eb075) từ `role/demo`. Xem [kết quả kiểm tra trên Render](deployment.md) cho 18 đường dẫn API, tám màn hình và các ví dụ đối chiếu V2.
+
 ## Minh chứng kiểm thử V2
 
 - Chạy đủ 00–23 trong hai thư mục riêng. Phiên bản nghiên cứu `2f6e339e27e59af4` dùng doanh thu Rossmann và lượng bán mô phỏng. Phiên bản demo `c4bc9439ddc4df10` dùng nguồn mô phỏng cho cửa hàng 9001–9020.

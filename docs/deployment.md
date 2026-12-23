@@ -1,6 +1,38 @@
 # Release checks for research and synthetic demo data
 
-## Verified public release · 16 December 2026
+## Sprint 6 · 23 December 2026
+
+[Dashboard](https://fmcg-planning-demo.onrender.com/) · [API schema](https://fmcg-planning-demo.onrender.com/api/openapi.json) · [Render deployment](https://dashboard.render.com/web/srv-dch9vv6tlv9c738g9vbg/deploys/dep-dclsph5bedkc738ncbd0) · [Demo source](https://github.com/daevt/fmcg/commit/a269e33c89fe4fae43348e7f7b0a95c4cc5eb075)
+
+| Item | Result |
+|---|---|
+| Service | Render Free, Singapore, Docker, 512 MB. Manual deployment of `role/demo` at `a269e33` |
+| Published ZIP SHA-256 | `969c7824443aa170da0f1381de26a3862cf7d8f301a0dda9a1dd797f52dc9627` |
+| Synthetic model | `c4bc9439ddc4df10`, stores 9001–9020 |
+| Readiness | Render reported Live. At 20:31 UTC+7, `/api/health` returned `ready` and the public schema exposed 18 paths. |
+
+At 20:32 UTC+7 the public HTTP checks and V2 acceptance examples passed. Across 2,000 planning keys, the catalog covered stores 9001–9020. Changing setup from 250 to 500 moved net savings from +1,670.44 to −2,579.56. On 20 June the delayed replay had two missing observations and the shock triggered an alert.
+
+At 20:33 UTC+7 a signed-out Edge session loaded all eight views. We checked the KPI labels after each screen finished loading and ran the budget optimizer. The default order was 2,172 units, LightGBM had the lowest MAE and the budget plan changed 9 of 20 stores. The local Docker engine stalled during the build, so the container evidence for this release comes from Render.
+
+The previous build uses the same model ID. Check for **Model Performance** and `/api/analysis/shortages` to identify this application release. The HTTP test exercises all seven additional paths, including a 40-row weekly order and 14 simulated sales observations. Sales uploads are processed in memory.
+
+To reproduce the export, first complete the [synthetic profile](PLATFORMS.md). From the research checkout in PowerShell, choose a fresh destination and run the following commands.
+
+```powershell
+$env:FMCG_ARTIFACTS = (Resolve-Path artifacts/public).Path
+uv run python -m deploy.export_demo .release/demo-export
+docker build -t fmcg-demo .release/demo-export
+```
+
+The exporter verifies the synthetic input hashes and imports the packaged application in an isolated interpreter. Use the exported directory for the [container checks](#runtime-and-cloud-verification). Publish only that directory to `role/demo`. After deployment, run these checks from the research checkout.
+
+```powershell
+uv run python deploy/smoke.py https://fmcg-planning-demo.onrender.com --profile demo
+uv run python tools/check_demo_v2.py
+```
+
+## Historical release · 16 December 2026
 
 [Dashboard](https://fmcg-planning-demo.onrender.com/) · [API explorer](https://fmcg-planning-demo.onrender.com/api/docs) · [Readiness](https://fmcg-planning-demo.onrender.com/api/health) · [Render deployment](https://dashboard.render.com/web/srv-dch9vv6tlv9c738g9vbg/deploys/dep-dcha006tlv9c738ga680) · [GitHub Actions](https://github.com/daevt/fmcg/actions/runs/49818920883)
 
@@ -17,12 +49,7 @@ GitHub Actions built the runtime, started the packaged container with a 512 MB m
 
 All seven views loaded in Edge through the public origin. A one-day view and a fourteen-day view both recommended 2,172 units for store 9001 on 17 July. Changing setup per store from 500 to 250 moved net savings from −2,579.56 to +1,670.44. In monitoring, Play and Pause advanced the replay, delayed labels left two observations unmatched on 20 June and a demand shock triggered review. All results are synthetic.
 
-Run both checks from the research worktree with the locked dependencies. The second test pins the example values for this release and uses the public origin by default.
-
-```powershell
-uv run python deploy/smoke.py https://fmcg-planning-demo.onrender.com --profile demo
-uv run python tools/check_demo_v2.py
-```
+The V2 example test pins the historical values for this synthetic dataset. The current HTTP test also needs the seven routes added after V2.
 
 For a new release, follow the [profile setup](PLATFORMS.md), export to a new directory and compare its manifest with the intended demo. Publish only the reviewed export to the private demo branch. Check the CI run before using Manual Deploy in Render. Verify both the public domain and the interactive views. If a future release fails, redeploy the last verified synthetic commit and repeat the checks. The private repository holds the analysis on `role/ba-main`. Keep raw data and the research archive on the local machine. Render tracks only `role/demo`.
 

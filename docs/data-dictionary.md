@@ -8,7 +8,7 @@ Each row represents one store, modeled category and calendar date. The raw sourc
 |---|---|---|---|
 | store | integer | Positive ID | Rossmann Store |
 | date | date | Calendar date | Rossmann Date, daily resolution |
-| revenue_source | float | EUR ≥ 0 | Sales, repeated for both categories. Missing on inserted dates |
+| revenue_source | numeric | EUR ≥ 0 | Sales, repeated for both categories. Missing on inserted dates |
 | open | integer | 0 or 1 | Store trading flag |
 | promo_source | integer | 0 or 1 | Original Rossmann promotion |
 | holiday | string | 0, a, b, c | No state holiday, public holiday, Easter, Christmas |
@@ -42,7 +42,7 @@ Defaults below come from `config/simulation.yaml`. Seed 42 and store ID determin
 
 ## Reference ledger and quality flags
 
-The ledger consumes first-expiring lots first. Receive deliveries and discard expired lots before demand. Every seventh day beginning at the end of the first date, use the mean demand over up to 14 calendar days ending today. The target is 90% of this mean times lead time plus the seven-day review period. This deliberately modest coverage creates cases of unmet demand. The reference ledger is for diagnostic use. Evaluate alternative inventory policies on matched initial conditions.
+The ledger consumes first-expiring lots first. Receive deliveries and discard expired lots before demand. Every seventh day beginning at the end of the first date, use the mean demand over up to 14 calendar days ending today. The target is round(0.90 × mean × (lead days + 7)). This deliberately modest coverage creates cases of unmet demand. The reference ledger is for diagnostic use. Evaluate alternative inventory policies on matched initial conditions.
 
 | Field | Type | Unit and valid values | Generation or business assumption |
 |---|---|---|---|
@@ -64,29 +64,91 @@ Inserted dates have no measured turnover, allocated amount or observed category 
 
 The source contains no observed item counts, local weather, inventory or supplier records. Price reductions mechanically increase estimated quantity at fixed turnover. Promotion gaps, region comparisons and temperature patterns describe this scenario and do not identify causal effects.
 
+## Synthetic demo inputs
+
+Only the demo profile replaces the raw Rossmann files. In `src/fmcg/demo_source.py`, seed 20261216 fixes the generator, i is a zero-based store index and t counts days since 1 January 2013. The generator builds the two source tables before the same scenario and cleaning steps used in research.
+
+| Field | Type | Unit and valid values | Generation |
+|---|---|---|---|
+| Store | integer | ID 9001–9020 | 9001 + i, shared by both files |
+| StoreType | string | a, b, c, d | Five consecutive stores per type |
+| Assortment | string | a, b, c | Cycle through the three values by i |
+| CompetitionDistance | integer | 20–4,199 metres | One discrete uniform draw per store |
+| Date | date | 2013-01-01 through 2015-07-31 | One row per calendar day per store |
+| StateHoliday | string | 0, a, b, c | Demo-specific calendar. a is 1 January, b is 25 December, c is 1 May and 0 covers other dates |
+| SchoolHoliday | integer | 0 or 1 | July and August |
+| Open | integer | 0 or 1 | Closed on the three holidays. Only type b opens on Sundays |
+| Promo | integer | 0 or 1 | Open weekdays when (floor(t / 7) + i) mod 4 equals 1 |
+| Sales | integer | Simulated currency per day ≥ 0 | Zero on closures. Otherwise round the product of the factors below |
+
+Base turnover is 3,400 + 300 × i. Multiply by the seasonal trend 1 + 0.08 × sin(2π(t + i) / 365.25) + 0.00014 × t, the Monday–Sunday factor (1.17, 1, 0.92, 1.02, 1.08, 1.22, 0.78), 1.32 during promotions or 1 otherwise, and lognormal noise with log mean 0 and log standard deviation 0.095.
+
+## Forecast inputs
+
+These fields come from `src/fmcg/features.py`. Compute history within a store and category using consecutive completed dates. The sales comparison substitutes sales for demand. Only training rows determine the numeric scales, missing-value medians and category codes.
+
+| Field | Type | Unit and valid values | Generation |
+|---|---|---|---|
+| origin | date | Completed day with valid 28-day history | Close of business when issuing the forecast |
+| horizon | integer | 1–14 calendar days | Target date minus origin |
+| weekday, week, month | integer | 0–6, 1–53, 1–12 | Target weekday starting Monday, ISO week, calendar month |
+| weekend | integer | 0 or 1 | One for Saturday and Sunday |
+| lag_1, lag_7, lag_14, lag_21, lag_28 | numeric | Units/day ≥ 0 | Lag i uses the observation i − 1 days before origin, so lag_1 is the latest completed day |
+| mean_7, mean_14, mean_28 | float | Units/day ≥ 0 | Arithmetic mean of the last 7, 14 or 28 days including origin |
+| std_7, std_28 | float | Units/day ≥ 0 | Population standard deviation over the indicated window including origin |
+
 ## Public demo and replay calendar
 
-The independent seed 20261216 generates stores 9001–9020 with 4 store types, weekday effects, annual seasonality, closures and a four-week promotion schedule. It needs no Rossmann files. Collection verifies both generated input hashes. The release profile identifies the data source.
+The immutable forecast key combines model version, store, category, origin and horizon. Each label has its own release date. One label may match forecasts from several origins.
 
-The immutable forecast key consists of model version, store, category, origin and horizon. Labels have a target date and an available_at date. Arrival counts are cumulative by cutoff, with a second scenario that delays publication by two calendar days. The express scenario advances only new short-life orders by one day, subject to a one-day minimum. Prices and quantities remain simulated.
+| Field | Type | Unit and valid values | Generation |
+|---|---|---|---|
+| model_version | string | 16 lowercase hex characters | Identifier from the model manifest, not an application commit |
+| cutoff | date | Day within the replay calendar | Latest day included in the observation snapshot |
+| issued | integer | Forecast rows ≥ 0 | Count of issues with origin at or before cutoff |
+| available_at | date | On or after target date | First scoring date. Defaults to the target date when omitted in a sales upload |
+| released, two_days_late | integer | Observations ≥ 0 | Counts of observed labels available by cutoff under the original schedule and after adding two calendar days |
 
-| Field | Meaning |
-|---|---|
-| `cutoff`, `issued` | Calendar date and cumulative forecast rows issued by then, including future targets |
-| `available_at` | First date the recorded outcome can be used for scoring |
-| `released`, `two_days_late` | Counts of observed labels available by the cutoff under recorded and two-day delayed release schedules |
+## Inventory replay and policy evaluation
 
-## Policy evaluation and weekly orders
+Each scenario starts from identical lots and scheduled receipts within each series and phase. An order placed during morning processing arrives after the stated supplier delay. The interactive order uses the preceding close as its review date.
 
-| Field | Meaning |
-|---|---|
-| `regular_lead`, `lead` | Standard and chosen supplier lead times in calendar days |
-| `multiplier` | Factor applied to the reserve, with 1 as the reference |
-| `express_orders` | Count of positive orders with a shorter lead than usual |
-| `before_delivery` | Unmet units before the first possible receipt from that week's review |
-| `above_forecast`, `within_forecast` | Unmet units from that receipt date onward, on days with demand above or at most equal to the daily forecast |
-| `review_date`, `next_review` | Closing date of the order decision and the next review seven days later |
-| `lead_days`, `arrival` | Supplier delay and earliest receipt date, one processing day plus that delay after review |
-| `reserved`, `quantity` | Units committed to other uses and recommended order units after case rounding and limits |
+| Field | Type | Unit and valid values | Generation |
+|---|---|---|---|
+| phase, cycle | string, integer | selection 0–15 or test 0–7 | Cycle index within the 16 selection or eight test weeks |
+| origin | date | Day before a cycle starts | Forecast issue shared by the seven dates in that cycle |
+| model | string | lightgbm or seasonal_naive | Forecast model for the replay |
+| scenario | string | base, delay, penalty, express, control | Regular supply, an extra day, double shortage cost, one day earlier for short-life goods or the matched forecast control |
+| observed, eligible | boolean | true or false | Daily target observed, and all seven daily targets observed within that cycle, respectively |
+| initial_state | string | 12 hex characters | Fingerprint of the common starting stock and outstanding orders after warm-up |
+| regular_lead, lead | integer | 1–7 days | Standard and scenario supplier delays, clipped to the range |
+| multiplier | float | 0, 0.5, 1, 1.5, 2 | Reserve factor, with 1 as the reference |
+| demand, prediction | integer, float | Units/day ≥ 0 | Simulated demand and the corresponding daily forecast available at review |
+| buffer | float | Units ≥ 0 | Multiplier times the calibrated cumulative reserve for the protection period |
+| opening, received, expired | integer | Units ≥ 0 | Prior closing balance, arrivals due today, units discarded before sales |
+| ordered | integer | Units ≥ 0 | New order in the first morning of each cycle, zero otherwise |
+| sold, lost | integer | Units/day ≥ 0 | Demand fulfilled from usable stock, then demand minus sold |
+| closing | integer | Units ≥ 0 | Opening + received − expired − sold |
+| holding_cost, expiry_cost, shortage_cost | float | Simulated currency/day ≥ 0 | 0.02 × closing units, unit price × expired units and 2 × lost units (4 in the penalty case) |
+| express_orders | integer | Orders ≥ 0 | Count of positive orders with a shorter lead than usual |
+| before_delivery | integer | Units ≥ 0 | Loss before the earliest possible receipt from that review |
+| above_forecast, within_forecast | integer | Units ≥ 0 | Loss on later days with demand above the forecast or at most equal to it, respectively |
 
-The three timing buckets sum to `lost`. They locate the shortage in the review cycle. The comparison with ordinary delivery recomputes quantities while holding the reserve multiplier fixed. The weekly order file is a planning snapshot, separate from the historical policy replay.
+The three timing buckets sum to `lost`. The regular delivery comparison recalculates quantities with the same reserve multiplier.
+
+## Weekly order CSV
+
+One row per store and category on the review date, including zero orders. The keys store, category, model_version and multiplier follow the definitions above. Manual inventory inputs apply to the selected series.
+
+| Field | Type | Unit and valid values | Generation |
+|---|---|---|---|
+| review_date, next_review | date | Supported origin, then seven days later | Closing decision date and next scheduled review |
+| policy | string | standard, optimized, custom, budget | Applied rule for this series |
+| lead_days, protection_days | integer | 1–7, 8–14 days | Supplier delay and supplier delay plus the seven-day review interval |
+| arrival | date | Review date + 1 + lead_days | Earliest receipt after one processing day |
+| stock, inbound, reserved | integer | Units ≥ 0 | Closing balance, timely receipts, prior commitments |
+| pack, capacity | integer | Case size ≥ 1 unit, capacity ≥ 0 units or blank | Case multiple and optional storage ceiling |
+| inventory_position | integer | Signed units | Stock + inbound − reserved, possibly negative |
+| expected_demand, safety_stock | float | Units ≥ 0 | Forecast sum over protection days and scaled calibrated reserve, displayed to two decimals |
+| quantity | integer | Units ≥ 0 in whole cases | Round positive expected demand plus reserve minus inventory position up to packs, then apply shelf and space limits |
+| limited_by_shelf, limited_by_capacity | boolean | true or false | Whether each successive limit reduced the order |

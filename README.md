@@ -58,7 +58,7 @@ Open **Model Performance** to filter accuracy by series and horizon, **Demand An
 
 ## Read the results
 
-The weekly policy experiment runs 16 selection weeks and eight test weeks. It compares 30 forecast, buffer and supply scenarios plus one common-buffer control. Each period uses a matched starting ledger after 13 reference weeks. The [interactive planner](docs/dashboard.md) instead uses the frozen model and a 1× reserve at a single historical decision date. The modeled scenarios are illustrative. Category sales, shortage costs and stock records are synthetic. See the [data dictionary](docs/data-dictionary.md).
+The weekly policy experiment runs 16 selection weeks and eight test weeks. Each group has 30 shared forecast, buffer and supply scenarios and one common-buffer control. Ten extra express-delivery scenarios for short-life items bring the totals to 31 for long-life and 41 for short-life items. Each period uses a matched starting ledger after 13 reference weeks. The [interactive planner](docs/dashboard.md) uses the frozen model at one historical decision date. It defaults to a 1× reserve and also supports the optimized store rule, custom settings and a plan subject to a setup budget. The modeled scenarios are illustrative. Category sales, shortage costs and stock records are synthetic. See the [data dictionary](docs/data-dictionary.md).
 
 ## Work by role
 

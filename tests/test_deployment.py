@@ -7,8 +7,18 @@ from zipfile import ZipFile
 import pandas as pd
 import pytest
 
+from deploy.export_demo import check_runtime, copy_runtime
 from deploy.prepare import PANEL, STATIC, prepare
 from fmcg.demo_source import hashes
+
+
+def test_export_runs_without_training_checkout(tmp_path):
+    target = tmp_path / "demo"
+    copy_runtime(target)
+    check_runtime(target)
+    assert not (target / "artifacts").exists()
+    assert not (target / "local.yaml").exists()
+    assert not (target / "data").exists()
 
 
 def test_release_minimizes_data_and_rejects_wrong_version(tmp_path):

@@ -58,4 +58,4 @@ Khi triển khai, dùng `uv run python -m deploy.export_demo .release/demo-expor
 ## 4. Trước buổi trình bày
 
 - Chạy `uv run python tools/demo.py --bundle` cho nghiên cứu hoặc `uv run python tools/demo.py --demo` cho mô phỏng. Mở [dashboard](http://127.0.0.1:8501) và [API](http://127.0.0.1:8000/api/docs). Nếu trùng cổng, thêm `--api 18049 --ui 18549`. Dừng bằng Ctrl+C.
-- Đối chiếu phiên bản mô hình với [hướng dẫn V2](V2.md) và chọn đúng số liệu cho [kịch bản demo](DEMO.md). Mở PDF và PPTX có sẵn trong `reports`. Khi cần dựng lại tài liệu, xem [README](../README.md) để chuẩn bị Tectonic cho PDF, Node.js và `@oai/artifact-tool` cho slide.
+- Đối chiếu phiên bản mô hình với [hướng dẫn V2](V2.md) và chọn đúng số liệu cho [kịch bản demo](DEMO.md). Mở [Beamer](../reports/FMCG_Beamer.pdf) khi trình bày và dùng [bản có ghi chú](../reports/FMCG_Presenter.pdf) khi diễn tập. Giữ PDF báo cáo và PPTX trong `reports` để nộp. Để dựng lại hai bản Beamer, dùng TeX Live và `latexmk` theo README. Khi cần dựng lại tài liệu, xem [README](../README.md) để chuẩn bị Tectonic cho PDF, Node.js và `@oai/artifact-tool` cho slide.

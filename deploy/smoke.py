@@ -6,6 +6,45 @@ import time
 import requests
 
 
+def check_planning(base, fetch, key, version):
+    """Exercise lazy imports, the optimizer and stateless upload through the proxy."""
+
+    def post(path, **body):
+        response = requests.post(base + "/api/" + path, json=body, timeout=60)
+        response.raise_for_status()
+        return response.json()
+
+    series = {k: key[k] for k in ("store", "category")}
+    query = f"?store={key['store']}&category={key['category']}"
+    scores = fetch("/api/analysis/performance" + query).json()["scores"]
+    assert {row["model"] for row in scores} == {"lightgbm", "ets", "seasonal_naive"}
+    assert fetch("/api/analysis/seasonality" + query).json()["components"]
+    losses = fetch("/api/analysis/shortages").json()
+    assert len(losses) == 40
+    for row in losses:
+        assert row["lost"] == sum(
+            row[k] for k in ("before_delivery", "above_forecast", "within_forecast")
+        )
+
+    budget = {"budget": 10000, "max_stores": 20, "investment": 500}
+    plan = post("analysis/budget", **budget)
+    assert len(plan["rules"]) == 40 and plan["test"]["invested"] <= budget["budget"]
+    orders = post("orders/weekly", model_version=version, selected=key, budget=budget)
+    assert len(orders) == len({(r["store"], r["category"]) for r in orders}) == 40
+    assert all(r["policy"] == "budget" and r["model_version"] == version for r in orders)
+
+    daily = fetch("/api/monitoring" + query + "&horizon=1").json()["daily"][:14]
+    text = "store,category,date,sales_units\n" + "".join(
+        f"{key['store']},{key['category']},{row['date']},100000\n" for row in daily
+    )
+    merged = post("monitoring/import", model_version=version, csv_text=text)
+    assert merged["rows"] == 14
+    scored = post(
+        "monitoring/actuals", model_version=version, csv_text=merged["csv_text"], horizon=1, **series
+    )
+    assert scored["review"] and scored["basis"] == "sales" and len(scored["daily"]) == 14
+
+
 def check(base, profile=None):
     def fetch(path):
         result = requests.get(base + path, timeout=90)
@@ -58,6 +97,7 @@ def check(base, profile=None):
     assert decision["status"] in {"retain", "pending_approval", "insufficient_data"}
     invalid = requests.post(base + "/api/forecast", json={**key, "days": 15}, timeout=30)
     assert invalid.status_code == 422
+    check_planning(base, fetch, key, status["version"])
     print(f"Planning release {status['version']} passed the HTTP checks.")
 
 

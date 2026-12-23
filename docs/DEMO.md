@@ -2,7 +2,7 @@
 
 **Câu hỏi mở đầu** — Nếu tăng tồn kho giúp bớt thiếu hàng nhưng có thể làm hàng hết hạn, cửa hàng nào nên thử thay đổi cách đặt hàng?
 
-Để trình bày đầy đủ tám màn hình Sprint 5, chạy bản nội bộ. Bản công khai có thể dùng phiên bản ứng dụng cũ dù mã mô hình giống nhau.
+Để đối chiếu với số liệu trong báo cáo, chạy bản nghiên cứu nội bộ. Trước khi dùng bản công khai, kiểm tra màn hình **Model Performance** và đường dẫn `/api/analysis/shortages` trong [OpenAPI](https://fmcg-planning-demo.onrender.com/api/openapi.json). Bản cũ và bản mới có cùng mã mô hình demo. Nếu thiếu một trong hai, dùng bản nội bộ.
 
 Khi trình bày trực tuyến, mở [bản demo Render](https://fmcg-planning-demo.onrender.com/) và [Swagger](https://fmcg-planning-demo.onrender.com/api/docs). Chờ máy chủ khởi động nếu vừa tạm nghỉ. Dùng cột demo mô phỏng trong bảng dưới đây.
 
@@ -33,7 +33,7 @@ Bản nghiên cứu dùng doanh thu Rossmann làm cơ sở mô phỏng. Bản de
 | 1:55–2:35 | TV4 · ML Evaluation | **Inventory Optimization**. Trong Budget planner, chọn Optimize plan với ngân sách 10.000, phí 500 và giao sớm miễn phí. So sánh 16 tuần lựa chọn với 8 tuần kiểm tra. Quay lại Demand Forecasting, chọn Budget plan, mở Weekly order list rồi bấm Prepare weekly orders để tải 40 dòng CSV. |
 | 2:35–3:00 | TV2 · Data Analyst | **What-if Simulator**. Chọn Policy simulation, Short shelf life, 1,5×. So sánh Standard và One day earlier. Tăng Per early delivery để thấy phí giao sớm ảnh hưởng thế nào tới lợi ích ròng. |
 | 3:00–3:55 | TV5 · MLOps Lead | **Model Monitoring**. Chọn Historical replay. Dùng cửa hàng minh họa, Long shelf life, 7 d. Với mỗi chế độ, đặt lại Actuals available through về 20 Jun 2015. Recorded ổn định, Late labels còn thiếu hai nhãn, Demand shock kích hoạt cảnh báo. Nhấn Play rồi Pause. Chuyển về 31 Jul 2015 để xem lý do giữ mô hình hiện tại. |
-| 3:55–5:00 | TV2 · Data Analyst | **Financial Analysis**. Chọn By store, All stores, All groups. Giữ phí giao sớm bằng 0, tăng Setup per store từ 250 lên 500. Đọc Net savings, ROI, sau đó lọc cửa hàng được chọn trước đó. Kết luận về việc thử nghiệm dựa trên chi phí và độ đáp ứng. |
+| 3:55–5:00 | TV5 thao tác, TV2 kết luận | **Financial Analysis**. Chọn By store, All stores, All groups. Giữ phí giao sớm bằng 0, tăng Setup per store từ 250 lên 500. Đọc Net savings, ROI, sau đó lọc cửa hàng được chọn trước đó. Kết luận về việc thử nghiệm dựa trên chi phí và độ đáp ứng. |
 
 **Kết luận nghiên cứu.** Ở mức phí thiết lập 500, cả mạng lưới lỗ ròng 4.076,38 trong tám tuần. Cửa hàng 733 giảm số đơn vị thiếu từ 737 xuống 28, tiết kiệm vận hành 496,16 và vẫn thiếu 3,84 để hòa vốn. Chỉ cân nhắc thử nghiệm sau khi xác nhận tổng chi phí thiết lập và giao sớm thấp hơn phần tiết kiệm dự kiến. Tiếp tục theo dõi tỷ lệ chu kỳ đủ hàng trước khi nhân rộng.
 
