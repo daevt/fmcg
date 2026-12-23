@@ -9,7 +9,6 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
 from fmcg.finance import Terms, compare, ranked, select, summary
-from fmcg.inventory import reorder
 from fmcg.paths import OUT
 
 from .analysis import Category, records
@@ -106,42 +105,44 @@ def financial(q: FinanceInput):
     }
 
 
-def order(q):
-    from .main import ForecastInput, infer, load_release, planning
+class BudgetInput(CostInput):
+    budget: Money = 10000
+    max_stores: int = Field(default=20, ge=0, le=20, strict=True)
+    target: float = Field(default=0.95, ge=0, le=1, allow_inf_nan=False)
+    expiry_ratio: float = Field(default=1, ge=0, le=5, allow_inf_nan=False)
 
-    base = planning(ForecastInput(**q.model_dump(exclude={"mode", "lead", "multiplier"})))
-    _, _, _, buffers = load_release()
-    lead = q.lead or base["lead_time_days"]
-    path = infer(q.store, q.category, q.origin)
-    buffer = buffers.get((q.category, lead + 7))
-    if buffer is None or not pd.notna(buffer):
-        raise HTTPException(503, "Missing safety stock")
-    _, _, history, _ = load_release()
-    row = history[
-        (history.store == q.store)
-        & (history.category == q.category)
-        & history.date.eq(pd.Timestamp(q.origin))
-    ].iloc[0]
-    alternative = reorder(
-        path.prediction.tolist(),
-        lead,
-        base["stock"],
-        base["inbound"],
-        float(buffer) * q.multiplier,
-        int(row.shelf_life_days),
-        q.committed,
-        q.pack,
-        q.capacity,
-    )
+
+@router.post("/analysis/budget")
+def budget_plan(q: BudgetInput):
+    """Maximize projected eight-week net savings under network constraints."""
+    from fmcg.budget import optimize
+
+    from .main import load_release
+
+    manifest = load_release()[0]
+    _, grid, _ = files()
+    try:
+        result = optimize(
+            grid, manifest["champion"], q.terms(), q.budget, q.max_stores, q.target, q.expiry_ratio
+        )
+    except (ValueError, KeyError, RuntimeError) as exc:
+        raise HTTPException(503, "Unable to solve the release's policy grid.") from exc
+    return {**result, "model_version": manifest["version"], "assumptions": q.model_dump()}
+
+
+def order(q):
+    from .main import ForecastInput, planning
+
+    result = planning(ForecastInput(policy="custom", **q.model_dump(exclude={"mode"})))
     return {
         "mode": q.mode,
-        "reference": base["order"],
-        "alternative": alternative,
-        "delta_quantity": alternative["quantity"] - base["order"]["quantity"],
-        "model_version": base["model_version"],
-        "lead": lead,
-        "stock": base["stock"],
-        "inbound": base["inbound"],
+        "reference": result["plans"]["standard"]["order"],
+        "alternative": result["order"],
+        "delta_quantity": result["delta_quantity"],
+        "model_version": result["model_version"],
+        "lead": result["lead_time_days"],
+        "stock": result["stock"],
+        "inbound": result["inbound"],
     }
 
 

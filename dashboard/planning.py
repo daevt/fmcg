@@ -4,6 +4,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from dashboard.budget import budget_planner
 from dashboard.display import (
     CATEGORIES,
     COPPER,
@@ -217,6 +218,38 @@ def forecasting():
             a, b = st.columns(2)
             origin = a.selectbox("Planning date", origins, format_func=date_label)
             days = b.selectbox("Days shown", range(1, 15), index=13)
+        budget = st.session_state.get("budget_plan")
+        modes = ["Standard", "Optimized", "Custom"]
+        if budget:
+            modes.append("Budget plan")
+        mode = st.radio("Order policy", modes, horizontal=True, key="order_policy")
+        settings = {"policy": mode.lower()}
+        if mode == "Custom":
+            a, b = st.columns(2)
+            settings.update(
+                multiplier=a.select_slider(
+                    "Safety stock multiplier",
+                    [0.0, 0.5, 1.0, 1.5, 2.0],
+                    value=1.0,
+                    format_func=lambda x: f"{x:g}×",
+                    key="order_multiplier",
+                ),
+                lead=b.number_input(
+                    "New shipment lead (days)",
+                    1,
+                    7,
+                    value=None,
+                    placeholder="Standard delivery",
+                    key="order_lead",
+                ),
+            )
+        elif mode == "Budget plan":
+            rule = next(r for r in budget["rules"] if r["store"] == store and r["category"] == category)
+            settings = {"policy": "custom", "multiplier": rule["multiplier"], "lead": rule["lead"]}
+            st.caption(
+                f"Session plan · {budget['test']['changed_stores']} stores changed · "
+                f"{budget['test']['invested']:,.2f} setup · {budget['selection']['service']:.1%} selection service."
+            )
         with st.expander("Stock and ordering constraints"):
             st.caption(
                 "Leave stock and inbound blank to use the modeled closing balance and planned receipts."
@@ -234,6 +267,7 @@ def forecasting():
             "category": category,
             "origin": origin,
             "days": days,
+            **settings,
             "inbound": inbound,
             "stock": stock,
             "committed": committed,
@@ -250,12 +284,44 @@ def forecasting():
             ("Inventory position", f"{order['inventory_position']:,}", None, "off"),
         ]
     )
-    insight(
-        "Order logic",
-        f"Cover {response['lead_time_days']} delivery days and 7 review days. "
-        f"Offset demand and safety stock with {response['stock']:,} on hand and {response['inbound']:,} "
-        f"inbound, allowing for {committed:,} reserved. Apply case size, shelf life and capacity limits.",
+    plans = response["plans"]
+    standard = plans["standard"]["order"]
+    selected = plans[response["policy"]]
+    delta = order["quantity"] - standard["quantity"]
+    limits = []
+    if order["limited_by_shelf"]:
+        limits.append("shelf life")
+    if order["limited_by_capacity"]:
+        limits.append("storage capacity")
+    explanation = (
+        f"{selected['lead']} delivery days plus 7 review days at {selected['multiplier']:g}× safety stock. "
+        f"Stock position includes {response['stock']:,} on hand, {response['inbound']:,} inbound "
+        f"and {committed:,} reserved."
     )
+    if mode != "Standard":
+        explanation += (
+            f" Compared with standard, demand changes by "
+            f"{order['expected_demand'] - standard['expected_demand']:+,.0f} units and "
+            f"the reserve by {order['safety_stock'] - standard['safety_stock']:+,.0f}."
+        )
+    if limits:
+        explanation += " Order capped by " + " and ".join(limits) + "."
+    if pack > 1:
+        explanation += f" Orders use whole cases of {pack:,}."
+    insight(mode if mode == "Standard" else f"{mode} · {delta:+,} units", explanation)
+    with st.container(border=True):
+        title(
+            "Order comparison",
+            "Optimized uses the original store rule. All columns share the same stock and supply commitments.",
+        )
+        for column, (name, plan) in zip(st.columns(len(plans)), plans.items()):
+            units = plan["order"]["quantity"]
+            label = mode if name == "custom" else name.title()
+            column.markdown(f"**{label}** · {plan['multiplier']:g}× · {plan['lead']} days")
+            column.write(
+                f"{units:,} units"
+                + (f" ({units - standard['quantity']:+,} vs standard)" if name != "standard" else "")
+            )
     daily, past = pd.DataFrame(response["forecast"]), pd.DataFrame(response["history"])
     with st.container(border=True):
         title(
@@ -273,6 +339,12 @@ def forecasting():
 
 
 def inventory():
+    view = st.radio(
+        "Analysis", ["Policy comparison", "Budget planner"], horizontal=True, key="inventory_view"
+    )
+    if view == "Budget planner":
+        budget_planner()
+        return
     with st.container(border=True):
         a, b, c = st.columns(3)
         category = a.selectbox("Product group", list(CATEGORIES), format_func=CATEGORIES.get)

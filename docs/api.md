@@ -18,7 +18,7 @@ For the local research release, use the following forecast body. Replace 93 with
 {"store":93,"category":"long_life","origin":"2015-05-29","days":14,"stock":1287,"inbound":1880,"pack":12}
 ```
 
-The planner takes stock at close of business. It computes all 14 days with the frozen champion and uses a standard 1× buffer. It covers the supplier lead time plus seven review days even if `days` is 1. Omit `stock` and `inbound` to use closing inventory and protected-period receipts. Explicit zeros override them. The inventory position is `stock + inbound - committed`. The order respects whole packs, the shelf-life limit and optional `capacity`.
+The planner takes stock at close of business. It computes all 14 days with the frozen champion. The default `policy` is `standard` (1×). Choose `optimized` to use the locked store rule from the selection cutoff onward, or `custom` to set `lead` (1–7 days) and `multiplier` (0, 0.5, 1, 1.5, 2). Only custom requests accept overrides. The response includes the selected `order`, `delta_quantity` versus standard and `plans` with quantities under matching stock constraints. It covers the supplier lead time plus seven review days even if `days` is 1. Omit `stock` and `inbound` to use closing inventory and protected-period receipts. Explicit zeros override them. The inventory position is `stock + inbound - committed`. The order respects whole packs, the shelf-life limit and optional `capacity`.
 
 An existing order submitted on day D arrives at the start of D + lead. A recommendation at close of D enters processing the following morning and arrives on D + 1 + lead. Weekly policy evaluation refits forecasts and maintains a separate inventory ledger for each strategy. Use its matched test results to compare policy costs.
 
@@ -32,8 +32,17 @@ The category values are `long_life` and `short_life`. Filter GET requests with q
 | GET /api/analysis/store | Optional `store` and `category`. Returns daily modeled demand, fulfilled sales, losses, open-day promotion profiles and excluded row counts. |
 | GET /api/analysis/policies | Common group grid. Choose `phase` from `selection` or `test`, `scenario` from `base`, `delay` or `penalty` and optional `category`. |
 | GET /api/analysis/store-policies | Optional `store` and `category`. Returns base results under locked store policies for 16 selection weeks and eight test weeks. |
+| POST /api/analysis/budget | Choose store rules on the 16 selection weeks and evaluate the locked rules on the next eight weeks. |
 | POST /api/analysis/financial | Reprices the test comparison. Choose `policy` from `store` or `category` with optional store and group filters. Returns summary, stores, details, assumptions and the original pilot chosen on the selection window. |
 | POST /api/what-if | Use `mode` equal to `order` for a single recommendation or `policy` for a store and group over the eight test weeks. Both modes accept multipliers 0, 0.5, 1, 1.5 or 2. |
+
+**Network budget.** Send to `POST /api/analysis/budget`.
+
+```json
+{"budget":10000,"max_stores":20,"investment":500,"express_fee":0,"target":0.95,"expiry_ratio":1}
+```
+
+The setup budget covers a single investment per changed store. The objective minimizes setup plus eight weeks of projected operating costs including early orders, estimated from half the 16-week selection costs. The network service floor and maximum expired units relative to 1× apply in selection. The optional shortage, holding and write-off terms match the financial API. A response of `below_target` maximizes service under all hard limits then maximizes net savings at that service. A response of `infeasible` has no plan. For a valid plan, match a row of `rules` by store and category and pass its lead and multiplier to a custom forecast. Keep the same model version.
 
 **Financial example.** Send the default assumptions to `POST /api/analysis/financial`. Holding is per unit-day, penalty per unfilled unit and express fee per early delivery. Setup applies once per changed store. Gross savings include recurring costs, net savings deduct setup and `roi` is null for zero investment.
 

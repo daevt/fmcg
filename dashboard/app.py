@@ -24,16 +24,16 @@ SECTIONS = {
         forecasting,
         "Plan a weekly order",
         (
-            "Single-order simulation using the frozen champion, a 1× buffer and reference stock. "
-            "Adjust stock to test a different order."
+            "Compare the standard reserve, the store rule and your own order settings "
+            "using the same forecast and inventory."
         ),
     ),
     "Inventory Optimization": (
         inventory,
         "Inventory policy comparison",
         (
-            "Separate weekly replay with model refits. The model choice and buffer multiplier "
-            "stay fixed after selection."
+            "Compare the original policies or build a network plan within a setup budget. "
+            "Each plan is evaluated on the following eight weeks."
         ),
     ),
     "Financial Analysis": (
@@ -59,7 +59,10 @@ def main():
         page_title="FMCG | Demand planning", layout="wide", initial_sidebar_state="collapsed"
     )
     st.html(Path(__file__).with_name("theme.css"))
-    demo = get("health").get("profile") == "demo"
+    health = get("health")
+    demo = health.get("profile") == "demo"
+    if st.session_state.get("budget_plan", {}).get("model_version") != health.get("version"):
+        st.session_state.pop("budget_plan", None)
     st.html(
         """
         <div class="brand">

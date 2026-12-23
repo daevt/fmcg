@@ -59,10 +59,14 @@ def example(path, **params):
             "safety_stock": 4,
             "inventory_position": 2,
             "protection_days": 9,
+            "limited_by_shelf": False,
+            "limited_by_capacity": False,
         }
         return {
             **key,
             "order": plan,
+            "policy": "standard",
+            "plans": {"standard": {"lead": 2, "multiplier": 1, "order": plan}},
             "lead_time_days": 2,
             "stock": 2,
             "inbound": 0,

@@ -19,6 +19,19 @@ def client(tmp_path, monkeypatch):
     for fn in caches:
         fn.cache_clear()
     spec = {"champion": "lightgbm", "version": "fixture", "baseline": "weekly"}
+    pd.DataFrame(
+        [
+            {
+                "store": 11,
+                "category": "long_life",
+                "model": "lightgbm",
+                "phase": "selection",
+                "lead": 2,
+                "regular_lead": 2,
+                "multiplier": 1.5,
+            }
+        ]
+    ).to_csv(tmp_path / "store_choices.csv", index=False)
     (tmp_path / "model_manifest.json").write_text(json.dumps(spec), encoding="utf-8")
     (tmp_path / "best_model").mkdir()
     pd.DataFrame({**KEY, "horizon": range(1, 15)}).to_parquet(tmp_path / "best_model" / "inputs.parquet")
@@ -73,6 +86,27 @@ def test_display_window_keeps_order_and_locks_history(client):
     assert max(row["date"] for row in full["history"]) == KEY["origin"]
     assert "demand_units" not in full["forecast"][0]
     assert client.get("/api/analysis/store?store=11").json()["excluded_rows"] == 1
+
+
+def test_order_modes_share_inventory_and_keep_the_display_window_independent(client):
+    def plan(**options):
+        reply = client.post("/api/forecast", json={**KEY, **options})
+        assert reply.status_code == 200
+        return reply.json()
+
+    standard = plan()
+    optimized = plan(policy="optimized", days=1)
+    assert optimized["plans"] == standard["plans"]
+    assert optimized["order"]["quantity"] == 70
+    assert optimized["delta_quantity"] == 3
+    custom = plan(policy="custom", multiplier=0, stock=0, inbound=0, pack=4, capacity=80)
+    assert custom["order"]["quantity"] == 80 and custom["order"]["limited_by_capacity"]
+    assert custom["order"]["safety_stock"] == 0
+    assert custom["plans"]["standard"]["order"]["quantity"] == 80
+    assert (
+        client.post("/api/forecast", json={**KEY, "policy": "optimized", "lead": 3}).status_code == 422
+    )
+    assert client.post("/api/analysis/budget", json={"target": 1.1}).status_code == 422
 
 
 def test_stock_and_constraints(client):
