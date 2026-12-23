@@ -116,7 +116,7 @@ def test(env, endpoint, ui):
         response.raise_for_status()
         assert response.json()["daily"]
     subprocess.run([sys.executable, str(ROOT / "tools/check_views.py")], cwd=ROOT, env=env, check=True)
-    print("HTTP checks and seven dashboard views passed.", flush=True)
+    print("HTTP checks and eight dashboard views passed.", flush=True)
 
 
 if __name__ == "__main__":

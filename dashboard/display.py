@@ -40,6 +40,11 @@ def get(path, *, payload=None, **filters):
     except requests.RequestException as exc:
         if exc.response is None:
             st.warning("The planning API is offline. Start the service, then reload the page.")
+        elif path.startswith("monitoring/") and exc.response.status_code in (409, 422):
+            detail = exc.response.json().get("detail")
+            st.error(
+                detail if isinstance(detail, str) else "Check the CSV size, model version and fields."
+            )
         elif exc.response.status_code == 404:
             st.warning("No results are available for these filters. Choose another combination.")
         elif exc.response.status_code == 422:

@@ -132,6 +132,66 @@ def history():
         raise HTTPException(503, "Store history unavailable. Check the release.") from exc
 
 
+@lru_cache(maxsize=1)
+def performance_tables(folder):
+    from fmcg.performance import performance_data
+
+    points = performance_data(folder)
+    importance = pd.read_csv(folder / "importance.csv").sort_values("mae_increase", ascending=False)
+    return points, importance
+
+
+@router.get("/performance")
+def performance(
+    store: int | None = Query(None, gt=0),
+    category: Category | None = None,
+    horizon: int | None = Query(None, ge=1, le=14),
+):
+    """Three models scored against identical, observed holdout targets."""
+    from fmcg.performance import diagnostics
+
+    try:
+        table, importance = performance_tables(OUT)
+        selected = filter_group(table, category)
+        if store is not None:
+            selected = selected[selected.store.eq(store)]
+        if horizon is not None:
+            selected = selected[selected.horizon.eq(horizon)]
+        if selected.empty:
+            raise HTTPException(404, "No forecasts for the selected filters.")
+        metrics, days, daily, errors = diagnostics(selected)
+    except (OSError, KeyError, ValueError) as exc:
+        raise HTTPException(503, "Rebuild the release with performance results.") from exc
+    return {
+        "scores": records(metrics),
+        "horizons": records(days),
+        "daily": records(daily),
+        "histogram": records(errors),
+        "importance": records(importance),
+    }
+
+
+@router.get("/seasonality")
+def seasonality(store: int | None = Query(None, gt=0), category: Category | None = None):
+    from fmcg.performance import decompose
+
+    raw = filter_group(history(), category)
+    if store is not None:
+        raw = raw[raw.store.eq(store)]
+    if raw.empty:
+        raise HTTPException(404, "No history for this selection.")
+    try:
+        audit = json.loads((OUT / "cleaning.json").read_text(encoding="utf-8"))
+        result = decompose(raw)
+    except (OSError, ValueError, KeyError) as exc:
+        raise HTTPException(503, "Development diagnostics unavailable.") from exc
+    return {
+        "quality": audit,
+        "components": records(result[0]) if result else [],
+        "acf": result[1] if result else [],
+    }
+
+
 @router.get("/store")
 def store(store: int | None = Query(default=None, gt=0), category: Category | None = None):
     """Explore past demand and censored sales, excluding imputed labels from all ratios."""

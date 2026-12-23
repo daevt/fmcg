@@ -4,7 +4,7 @@
 
 The public app runs on a free instance. A cold start can take a minute or more. Its model uses independently generated data for stores 9001–9020. Use the local research profile to reproduce the report.
 
-How much should a store order each week when additional stock could prevent a shortage or expire? This local Business Analytics project models two categories at 20 Rossmann stores. It includes 24 notebooks, a fitted forecasting API, seven Streamlit views, matched inventory experiments and monitoring.
+How much should a store order each week when additional stock could prevent a shortage or expire? This local Business Analytics project models two categories at 20 Rossmann stores. It includes 24 notebooks, a fitted forecasting API, eight Streamlit views, matched inventory experiments and monitoring.
 
 **[Phân công 5 vai trò](docs/TEAM.md)** · [Nền tảng cần chuẩn bị](docs/PLATFORMS.md) · [Branch history](docs/PROGRESS.md) · [Submission checklist](docs/SUBMISSION.md) · [Report](reports/FMCG.pdf) · [Slides](reports/FMCG.pptx) · [Demo script](docs/DEMO.md)
 
@@ -18,7 +18,7 @@ Clone with `git clone --branch role/ba-main https://github.com/daevt/fmcg.git` o
 .venv\Scripts\python.exe tools/demo.py
 ```
 
-The process starts [Streamlit](http://127.0.0.1:8501) and [FastAPI docs](http://127.0.0.1:8000/api/docs) on loopback. Use Ctrl+C to stop both. Choose different ports with `--api 18049 --ui 18549` if needed. Run with `--check` to exercise the HTTP endpoints and all seven views, then stop automatically.
+The process starts [Streamlit](http://127.0.0.1:8501) and [FastAPI docs](http://127.0.0.1:8000/api/docs) on loopback. Use Ctrl+C to stop both. Choose different ports with `--api 18049 --ui 18549` if needed. Run with `--check` to exercise the HTTP endpoints and all eight views, then stop automatically.
 
 ## Rebuild from source
 
@@ -49,6 +49,12 @@ The pure test suite uses synthetic fixtures. The full pipeline uses the local Ka
 | 18–19 | Simulated arrivals and model retraining | arrival_calendar.csv, model_comparison.json |
 | 20–21 | Interval comparison and constrained store policies | interval_selection.csv, store_solver.csv, store_policy_summary.csv |
 | 22–23 | Financial sensitivity and dated monitoring checks | financial_totals.csv, financial_pilot.json, monitoring |
+
+## Performance and uploaded sales
+
+Build the release with `uv run python deploy/prepare.py` after running the notebooks. The bundle includes matched holdout predictions for LightGBM, Holt-Winters and Seasonal Naive, the cleaning audit and LightGBM input importance. Run `uv run python tools/demo.py --bundle` for the local research dashboard. Older ZIPs need rebuilding for the new views.
+
+Open **Model Performance** to filter accuracy by series and horizon, **Demand Analysis → Seasonality & quality** for development diagnostics and **Model Monitoring → Upload CSV** to evaluate incoming observations. The [import guide](docs/monitoring.md) explains the required fields and session storage.
 
 ## Read the results
 

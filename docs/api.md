@@ -62,7 +62,15 @@ The setup budget covers a single investment per changed store. The objective min
 {"mode":"policy","store":93,"category":"short_life","multiplier":1.5,"scenario":"express","express_fee":10}
 ```
 
+## Forecast accuracy and development diagnostics
+
+- `GET /api/analysis/performance` accepts optional `store`, `category` and `horizon` (1–14). It returns matched holdout scores, errors by horizon, daily totals, a shared-bin error histogram and the global importance sample. Packaging computes Holt-Winters from the history available at each origin.
+- `GET /api/analysis/seasonality` accepts optional `store` and `category`. It returns weekly STL components, autocorrelation through day 28 and the release cleaning audit.
+
 ## Monitoring and model review
+
+- `POST /api/monitoring/import` accepts JSON with `model_version` from health, `csv_text` and optional `previous_csv`. It returns normalized CSV, a list of series, missing dates and the scoring basis. Keep the returned CSV in the session and supply it as `previous_csv` to append a batch. See the [CSV contract](monitoring.md).
+- `POST /api/monitoring/actuals` accepts `model_version`, merged `csv_text`, `store`, `category`, `horizon` and optional `as_of`. It returns dated errors, episode markers, pending counts and review status. Both endpoints are stateless. A version mismatch returns 409.
 
 - `GET /api/monitoring?store=93&category=long_life&horizon=7&mode=normal&as_of=2015-06-20` returns released matches, pending labels, rolling errors, alert episodes and category-level drift. Select a horizon from 1 to 14. Use `late` to delay labels by two days or `shock` for a demand stress test. See [monitoring](monitoring.md) for the review thresholds.
 - `GET /api/models/comparison?as_of=2015-06-20` withholds candidate scores until evaluation is complete. Omit the cutoff for the final decision. Possible states are `insufficient_data`, `retain` and `pending_approval`. Neither endpoint trains or promotes a model.

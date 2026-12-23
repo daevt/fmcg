@@ -7,6 +7,7 @@ import streamlit as st
 from dashboard.business import finance, simulator
 from dashboard.display import get
 from dashboard.monitor import monitor
+from dashboard.performance import performance
 from dashboard.planning import demand, forecasting, inventory, overview
 
 SECTIONS = {
@@ -27,6 +28,11 @@ SECTIONS = {
             "Compare the standard reserve, the store rule and your own order settings "
             "using the same forecast and inventory."
         ),
+    ),
+    "Model Performance": (
+        performance,
+        "Forecast accuracy",
+        "Compare three models on the same held-out forecasts. Each forecast counts once at its own horizon.",
     ),
     "Inventory Optimization": (
         inventory,
@@ -49,7 +55,7 @@ SECTIONS = {
     "Model Monitoring": (
         monitor,
         "Forecast reliability",
-        "Follow one forecast horizon as demand becomes available in a historical replay.",
+        "Compare issued forecasts with historical releases or import actual sales for this session.",
     ),
 }
 
@@ -88,12 +94,11 @@ def main():
     view()
     st.caption(
         (
-            "Independent synthetic demo. All data was generated for this demonstration. "
+            "Synthetic demo. The example dataset is independently generated. "
             if demo
             else "Rossmann store turnover underlies the research scenario. "
         )
-        + "Product units, stock balances and monetary "
-        "costs are simulated. Cycle service measures the share of weekly cycles with no unmet demand."
+        + "Stock balances and costs are simulated. Cycle service measures the share of weekly cycles with no unmet demand."
     )
 
 

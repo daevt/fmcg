@@ -7,7 +7,9 @@ from typing import Literal
 
 import pandas as pd
 from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field
 
+from fmcg.actuals import MAX_BYTES, describe, validate
 from fmcg.monitoring import evaluate, sources, stability
 from fmcg.paths import OUT
 from fmcg.replay_inputs import feature_sample
@@ -87,6 +89,88 @@ def comparison(as_of: date | None = None):
         return report
     except (OSError, ValueError, KeyError, TypeError) as exc:
         raise HTTPException(503, "Model review unavailable for the active version.") from exc
+
+
+class SalesFile(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    model_version: str = Field(min_length=1, max_length=64)
+    csv_text: str = Field(min_length=1, max_length=MAX_BYTES)
+
+
+class ImportRequest(SalesFile):
+    previous_csv: str | None = Field(default=None, max_length=MAX_BYTES)
+
+
+class SalesRequest(SalesFile):
+    store: int = Field(gt=0, strict=True)
+    category: str = Field(min_length=1)
+    horizon: int = Field(default=7, ge=1, le=14, strict=True)
+    as_of: date | None = None
+
+
+def sales_data(request, previous=None):
+    try:
+        model = manifest()
+        if model["version"] != request.model_version:
+            raise HTTPException(409, "The model version changed. Reload the template for this release.")
+        folder = OUT / "monitoring" / model["version"]
+        issued, actuals, reference = load(folder, (folder / "actuals.parquet").stat().st_mtime_ns)
+    except (OSError, KeyError, ValueError) as exc:
+        raise HTTPException(503, "Monitoring release unavailable.") from exc
+    try:
+        frame = validate(request.csv_text, issued, previous)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return model, frame, issued, actuals, reference
+
+
+@router.post("/api/monitoring/import")
+def import_sales(request: ImportRequest):
+    """Validate an entire batch and return the merged, portable session ledger."""
+    model, frame, *_ = sales_data(request, request.previous_csv)
+    return {"model_version": model["version"], **describe(frame)}
+
+
+@router.post("/api/monitoring/actuals")
+def actuals_report(request: SalesRequest):
+    """Score only uploaded observations against forecasts already issued for this model."""
+    model, frame, issued, actuals, reference = sales_data(request)
+
+    def subset(table):
+        return table[table.store.eq(request.store) & table.category.eq(request.category)]
+
+    labels = subset(frame).copy()
+    series = subset(issued)
+    series = series[series.horizon.eq(request.horizon)]
+    if labels.empty or series.empty:
+        raise HTTPException(404, "No uploaded data or issued series for this selection.")
+    cutoff = request.as_of or labels.available_at.max().date()
+    sales_only = "demand_units" not in labels
+    if sales_only:
+        labels["demand_units"] = labels.sales_units
+    labels["lost_units"] = labels.demand_units - labels.sales_units
+    labels["target_observed"] = True
+    calendar = subset(actuals).set_index("date").open
+    labels["open"] = labels.date.map(calendar).fillna(1).astype(int)
+    data = evaluate(series, labels, reference, cutoff)
+    through = min(pd.Timestamp(cutoff), labels.date.max(), series.date.max())
+    first = max(labels.date.min(), series.date.min())
+    due = series.date.between(first, through)
+    condition = status(data, through)
+    return {
+        "model_version": model["version"],
+        "champion": model["champion"],
+        "basis": "sales" if sales_only else "demand",
+        "as_of": cutoff,
+        "status": condition,
+        "review": condition == "alert",
+        "retraining": "manual_review" if condition == "alert" else "idle",
+        "last_matched": data.date.max().date() if len(data) else None,
+        "pending": int(due.sum() - len(data)),
+        "outside_horizon": int((~labels.date.isin(series.date)).sum()),
+        "episodes": int(data.episode.sum()),
+        "daily": json.loads(data.to_json(orient="records", date_format="iso", date_unit="s")),
+    }
 
 
 @router.get("/api/monitoring")

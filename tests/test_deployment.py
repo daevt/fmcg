@@ -32,6 +32,21 @@ def test_release_minimizes_data_and_rejects_wrong_version(tmp_path):
             "origin": pd.to_datetime(["2014-05-01", "2015-06-01"]),
         }
     ).to_parquet(artifact / "features.parquet")
+    pd.DataFrame(
+        {
+            "model": ["lightgbm", "seasonal_naive", "ets"],
+            "model_version": version,
+            "store": 1,
+            "category": "long_life",
+            "date": pd.Timestamp("2015-06-02"),
+            "origin": pd.Timestamp("2015-06-01"),
+            "horizon": 1,
+            "open": 1,
+            "demand_units": 2,
+            "target_observed": True,
+            "prediction": [2, 1, 3],
+        }
+    ).to_parquet(artifact / "test_predictions.parquet", index=False)
     (artifact / "extra_file.csv").write_text("must remain private", encoding="utf-8")
     monitor = artifact / "monitoring" / version
     monitor.mkdir(parents=True)
@@ -49,6 +64,7 @@ def test_release_minimizes_data_and_rejects_wrong_version(tmp_path):
     with ZipFile(output) as bundle:
         assert "extra_file.csv" not in bundle.namelist()
         assert "best_model/model.joblib" in bundle.namelist()
+        assert len(pd.read_parquet(io.BytesIO(bundle.read("performance.parquet")))) == 3
         panel = pd.read_parquet(io.BytesIO(bundle.read("cleaned_panel.parquet")))
         assert panel.columns.tolist() == PANEL
     with pytest.raises(ValueError, match="profiles"):

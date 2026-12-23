@@ -9,6 +9,23 @@ Run notebook 17 after the planning release. For a replay without notebook charts
 - The evaluator filters out incomplete source labels and uses only actuals released by the cutoff. Late arrivals can revise retrospective windows. A prior alert report can be reproduced against its original as-of date and actuals version.
 - `reference.csv` contains category and horizon MAE from calibration. The API reads the three inputs when serving `GET /api/monitoring?store=93&category=long_life&horizon=7&mode=normal&as_of=2015-07-31`. Use a supported key from `/api/catalog`. Set `mode=shock` for the stress replay or `mode=late` to delay every actual by two calendar days. Historical mode adds no fresh data from outside the local bundle.
 
+## Upload CSV
+
+In **Model Monitoring → Upload CSV**, download the 14-day example for the active release. Replace the example rows with one row per store, category and sales day. Use a comma-separated UTF-8 file up to 384 KiB and 3,000 rows.
+
+| Field | Meaning |
+|---|---|
+| store | Positive integer ID in the active release |
+| category | `long_life` or `short_life` |
+| date | Target date in YYYY-MM-DD format with an issued forecast for this series |
+| sales_units | Nonnegative whole units sold |
+| demand_units | Optional whole units of unconstrained demand, at least sales_units |
+| available_at | Optional YYYY-MM-DD release date on or after the sales day, defaulting to the sales day |
+
+Use **Append** for new dates. Identical records already imported count once. Duplicates within a file, conflicting updates, malformed rows and keys outside the issued calendar reject the batch. To correct records, download the merged file, edit it and use **Replace**. The session lists missing dates between each series’ first and last submitted days. The selected horizon can have a shorter issue window. Unmatched dates stay outside the scores.
+
+Choose a series, horizon and cutoff to inspect matched records. Rolling errors use demand when supplied. With sales alone, they compare the demand forecast with observed sales and may reflect stockouts. Review alerts against the release’s demand-based calibration threshold. Each cutoff reconstructs episodes from the labels available by then. Uploaded records live only in the current session. Download the merged CSV before clearing or reloading to retain them. The released model and historical ledger stay separate.
+
 ## Interactive replay
 
 The dashboard opens at the final date. Play restarts a completed replay at the first target for the selected horizon and advances one calendar day every two seconds. Pause to inspect the ledger. Next day advances one day. Reset returns to the first eligible target. Select a specific date while paused to inspect a cutoff directly. Switching the series, mode or horizon starts a new review. The cursor belongs to the current browser session.

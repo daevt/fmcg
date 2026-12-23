@@ -142,7 +142,12 @@ def overview():
 
 
 def demand():
+    from dashboard.performance import seasonality
+
     catalog = pd.DataFrame(get("catalog"))
+    section = st.radio(
+        "Demand view", ["Demand patterns", "Seasonality & quality"], horizontal=True, key="demand_view"
+    )
     with st.container(border=True):
         a, b = st.columns(2)
         store = a.selectbox(
@@ -155,6 +160,9 @@ def demand():
             [None, *sorted(catalog.category.unique())],
             format_func=lambda x: CATEGORIES.get(x, "All groups"),
         )
+    if section == "Seasonality & quality":
+        seasonality(store, category)
+        return
     result = get("analysis/store", store=store, category=category)
     daily = pd.DataFrame(result["daily"])
     daily["date"] = pd.to_datetime(daily.date)

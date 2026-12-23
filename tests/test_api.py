@@ -176,6 +176,39 @@ def test_evaluation_and_reference_are_different_policies(client, tmp_path):
     assert client.get("/api/analysis/policies?phase=future").status_code == 422
 
 
+def test_performance_counts_each_issue_once_and_excludes_zero_mape(client, tmp_path):
+    rows = []
+    for name, forecast in [("lightgbm", 8), ("ets", 6), ("seasonal_naive", 4)]:
+        for horizon, demand in [(1, 10), (2, 0)]:
+            rows.append(
+                {
+                    **KEY,
+                    "model": name,
+                    "date": pd.Timestamp(KEY["origin"]) + pd.Timedelta(days=horizon),
+                    "horizon": horizon,
+                    "prediction": forecast,
+                    "target_observed": True,
+                    "demand_units": demand,
+                    "open": 1,
+                }
+            )
+    pd.DataFrame(rows).to_parquet(tmp_path / "performance.parquet")
+    pd.DataFrame([{"feature": "lag_1", "mae_increase": 10}]).to_csv(
+        tmp_path / "importance.csv", index=False
+    )
+    url = "/api/analysis/performance"
+    result = client.get(url).json()
+    scores = {r["model"]: r for r in result["scores"]}
+    assert len(scores) == 3 and scores["lightgbm"]["n"] == 2
+    assert scores["lightgbm"]["mape_n"] == 1 and scores["lightgbm"]["mape"] == 20
+    assert scores["lightgbm"]["mae"] == 5
+    assert sum(row["ets"] for row in result["histogram"]) == 2
+    positive = client.get(url, params={"store": 11, "category": "long_life", "horizon": 1}).json()
+    assert positive["scores"][0]["mae"] == 2 and len(positive["daily"]) == 3
+    assert client.get(url, params={"horizon": 2}).json()["scores"][0]["mape"] is None
+    assert client.get(url, params={"store": 2}).status_code == 404
+
+
 def test_what_if_order_is_read_only(client):
     request = {**KEY, "mode": "order", "stock": 0, "inbound": 0, "pack": 5}
     original = client.post("/api/what-if", json=request)
