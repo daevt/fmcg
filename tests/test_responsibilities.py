@@ -37,3 +37,35 @@ def test_presentation_handover():
             for n in member["slides"]:
                 note = ElementTree.fromstring(deck.read(f"ppt/notesSlides/notesSlide{n}.xml"))
                 assert f"Proposed presenter {code} ({member['role']})" in "".join(note.itertext())
+
+
+def test_submission_archive(tmp_path):
+    import hashlib
+    import json
+
+    from tools.submission import FILES, build
+
+    target = tmp_path / "submission.zip"
+    build(target)
+    with ZipFile(target) as archive:
+        hashes = json.loads(archive.read("SHA256.json"))
+        assert set(hashes) == {name.split("/")[-1] for name in FILES}
+        assert set(archive.namelist()) == {*hashes, "SHA256.json"}
+        assert archive.testzip() is None
+        for name, digest in hashes.items():
+            assert hashlib.sha256(archive.read(name)).hexdigest() == digest
+
+
+def test_monitoring_evidence_rejects_stale_or_failed_runs():
+    import nbformat
+    import pytest
+
+    from tools.submission import EVIDENCE, check_notebook
+
+    report = nbformat.read(EVIDENCE, as_version=4)
+    report.cells[1].outputs[0].text = "research 0000000000000000"
+    with pytest.raises(ValueError, match="release"):
+        check_notebook(report)
+    report.cells[1].outputs = []
+    with pytest.raises(ValueError, match="Missing"):
+        check_notebook(report)

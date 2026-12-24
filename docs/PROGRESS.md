@@ -42,6 +42,12 @@ Chạy kiểm thử trước khi tích hợp từng nhánh bằng `--no-ff`. Ch�
 - Sprint 5 đồng bộ bộ lọc, xuất danh sách đặt hàng tuần, phân tích thời điểm thiếu hàng và hiển thị điểm hòa vốn cùng danh sách cửa hàng nên thử. Xem [kịch bản demo](DEMO.md) và [kết quả](V2.md).
 - Đã kiểm tra HTTP và 8 màn hình bằng Streamlit AppTest trên cả hai gói. Kiểm tra kế hoạch ngân sách, 40 dòng đặt hàng và cảnh báo khi nhập doanh số. Đã đối chiếu PDF 39 trang và bộ 15 slide với kết quả nghiên cứu. Trạng thái máy chủ công khai được ghi riêng trong [nhật ký triển khai](deployment.md).
 
+## Sprint 7 · Hồ sơ nộp bài
+
+- Bổ sung [kết quả notebook 23](../reports/Monitoring.ipynb), [liên kết nộp bài](LINKS.md), [kịch bản phản biện](DEFENSE.md) và liên kết trên trang đầu PowerPoint. Cập nhật phụ lục báo cáo theo lần triển khai 23/12.
+- Dùng `python -m tools.submission` để kiểm tra tài liệu và tạo ZIP theo danh sách tệp cố định. Thời gian và thuộc tính của tệp bên trong ZIP được chuẩn hóa. Mã băm gói đóng mới có thể khác lần triển khai cũ.
+- Kiểm thử bằng môi trường khóa phiên bản, thêm quy trình kiểm tra trên GitHub cho nhánh BA. Dữ liệu sinh viên được giữ ngoài Git. Nhánh Render giữ nguyên bản Sprint 6.
+
 ## Sprint 6 · 23/12/2026
 
 - Bổ sung năm module còn thiếu vào gói Render. Bước xuất thử nhập ứng dụng trong môi trường tách biệt để phát hiện phụ thuộc vào thư mục phát triển.

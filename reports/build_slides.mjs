@@ -128,6 +128,14 @@ function line(name,values,color,width=4){
 {
   const s=page(null,'A retail planner reviews each store and category every seven days. We evaluate whether demand forecasts lead to affordable improvements in stock availability.',
     'Business Analytics group project brief. Rossmann Store Sales, '+source.url,navy);
+  const links = [
+    ['Synthetic dashboard', 'https://fmcg-planning-demo.onrender.com/', 78, 317],
+    ['API explorer', 'https://fmcg-planning-demo.onrender.com/api/docs', 420, 211],
+    ['Research code', 'https://github.com/daevt/fmcg/tree/role/ba-main', 670, 255],
+  ];
+  for (const [label, uri, x, width] of links) {
+    text(s,label,label,x,604,width,48,26,mint,true).hyperlink={uri,isExternal:true};
+  }
   text(s,'Course','Business Analytics',76,101,1080,54,32,mint,true);
   text(s,'Title','Demand forecasting for\nFMCG replenishment',70,194,1150,237,92,paper,true);
   text(s,'Subtitle',`A weekly ordering study across ${source.stores.length} Rossmann stores`,76,491,1090,80,35,light);

@@ -2,6 +2,7 @@
 
 import io
 import json
+import os
 from zipfile import ZipFile
 
 import pandas as pd
@@ -95,6 +96,10 @@ def test_release_minimizes_data_and_rejects_wrong_version(tmp_path):
     output = tmp_path / ".release" / "bundle.zip"
     summary = prepare(artifact, output)
     assert len(summary["sha256"]) == 64 and summary["version"] == version
+    os.utime(artifact / "model_manifest.json", (1609459200, 1609459200))
+    repeat = output.with_name("rebuilt.zip")
+    assert prepare(artifact, repeat) == summary
+    assert repeat.read_bytes() == output.read_bytes()
     with ZipFile(output) as bundle:
         losses = pd.read_csv(io.BytesIO(bundle.read("shortages.csv"))).iloc[0]
         assert (losses.before_delivery, losses.above_forecast, losses.within_forecast) == (3, 4, 5)

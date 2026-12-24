@@ -514,9 +514,9 @@ At the assumed setup cost of 500 per changed store, the eight-week net result of
 \appendix
 \chapter{Evidence and reproducibility}
 \section{Research and demonstration releases}
-This independent reference implementation was prepared with AI assistance. Course submissions require team-authored code. The research profile uses Rossmann turnover and stays private. The \href{https://fmcg-planning-demo.onrender.com/}{public dashboard} and its \href{https://fmcg-planning-demo.onrender.com/api/docs}{API} passed external checks on 16 December 2026. They use independent synthetic inputs for stores 9001--9020. Their figures differ from the research results in this report.
+This independent reference implementation was prepared with AI assistance. Course submissions require team-authored code. The \href{https://github.com/daevt/fmcg/tree/role/ba-main}{research repository} uses Rossmann turnover. On 23 December 2026 we checked all eight views of the \href{https://fmcg-planning-demo.onrender.com/}{public dashboard} and tested the \href{https://fmcg-planning-demo.onrender.com/api/docs}{API}. Release \texttt{a269e33} uses independent synthetic inputs for stores 9001--9020. Its figures differ from the research results.
 
-Run notebooks 00 through 23 in order with Python 3.12 and the locked environment. Use a fresh output directory. The source manifest records the sampled stores and two raw file hashes. The research model identifier is \texttt{\BARelease}.
+Run notebooks 00 through 23 in order with Python 3.12 and the locked environment. Use a fresh output directory. The \href{https://github.com/daevt/fmcg/blob/role/ba-main/reports/Monitoring.ipynb}{executed monitoring notebook} verifies research model \texttt{\BARelease} after recalibration.
 
 \tbl{Where to find the checks in the local project.}{lp{9cm}}{Notebooks & Evidence}{
 00--03 & Environment, questions, source audit and simulation.\\
@@ -536,7 +536,7 @@ Run notebooks 00 through 23 in order with Python 3.12 and the locked environment
 \clearpage
 \renewcommand{\arraystretch}{1.1}
 \section{Proposed division of work}
-TV1 to TV5 are placeholders. Each notebook has a lead and an independent reviewer.
+TV1 to TV5 describe proposed roles. The table assigns each notebook a lead and a reviewer.
 
 \tbl{Responsibilities for the five project roles.}{lp{3.2cm}p{7.1cm}p{2.2cm}}{ID & Role & Responsibilities & Notebooks}{\BARoleWork}
 

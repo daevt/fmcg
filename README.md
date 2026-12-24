@@ -10,6 +10,14 @@ How much should a store order each week when additional stock could prevent a sh
 
 This is an independent reference implementation prepared with AI assistance. The course brief requires team-authored submission code. The five role codes describe a proposed division of work. They do not attribute past commits to students.
 
+## Submission and review
+
+[Submission links](docs/LINKS.md) · [Executed notebook 23](reports/Monitoring.ipynb) · [Defense rehearsal](docs/DEFENSE.md)
+
+Run `uv run --locked python -m tools.submission` from this checkout to validate and assemble `artifacts/FMCG-reference.zip`. The archive contains the PDF, PPTX, Beamer, monitoring evidence, data dictionary, links and a SHA-256 manifest. It omits student records, presenter notes, credentials, models and source data.
+
+To refresh the evidence, run notebook 23 after the research pipeline, regenerate the report results and use `uv run --locked python -m tools.submission --refresh`. Review the visible outputs before committing. The research workflow checks Ruff, pytest and the reference archive on pushes and pull requests to `role/ba-main`. The lock uses NumPy 2.3.x with pandas 2.3 to avoid deprecated timedelta conversions.
+
 ## Start on this computer
 
 Clone with `git clone --branch role/ba-main https://github.com/daevt/fmcg.git` or open the independent worktree on `role/ba-main` in VS Code. In PowerShell, from the root of that worktree, run the following command after a complete local run.
@@ -76,4 +84,4 @@ With TeX Live installed, run `latexmk -pdf -outdir=build FMCG_Beamer.tex FMCG_Pr
 
 ## Deployment status
 
-The private [daevt/fmcg](https://github.com/daevt/fmcg) repository contains the research history on `role/ba-main` and a separate [role/demo](https://github.com/daevt/fmcg/tree/role/demo) branch for Render. Follow [deployment instructions](docs/deployment.md) for the private release bundle, Docker, Nginx and Render. Do not publish raw Kaggle files, credentials, notebook outputs or the private release archive.
+The private [daevt/fmcg](https://github.com/daevt/fmcg) repository contains the research history on `role/ba-main` and a separate [role/demo](https://github.com/daevt/fmcg/tree/role/demo) branch for Render. Follow [deployment instructions](docs/deployment.md) for the private release bundle, Docker, Nginx and Render. Keep raw Kaggle files, credentials, local execution logs and the research model archive private. The reviewed monitoring snapshot belongs only on the private research branch.

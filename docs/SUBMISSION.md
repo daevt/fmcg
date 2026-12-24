@@ -17,6 +17,12 @@ Bảng dưới ghi nhận minh chứng trong bản tham khảo. Kết quả nghi
 | M8. Báo cáo và trình bày | TV2, TV5 | [PDF](../reports/FMCG.pdf), [PPTX](../reports/FMCG.pptx), [Beamer](../reports/FMCG_Beamer.pdf), [ghi chú](../reports/FMCG_Presenter.pdf), [kịch bản](DEMO.md) | Cần diễn tập với phần mềm trình chiếu |
 | Mã nguồn và đóng góp | Cả nhóm | [Phân công](TEAM.md), [lịch sử kỹ thuật](PROGRESS.md) | Xác nhận đóng góp và quyền xem mã nguồn theo yêu cầu môn học |
 
+## Bộ tài liệu Sprint 7
+
+- Mở [danh sách liên kết](LINKS.md), [notebook 23 đã chạy](../reports/Monitoring.ipynb) và [câu hỏi bảo vệ](DEFENSE.md). Notebook 17 dùng mô hình ban đầu, notebook 20 hiệu chỉnh khoảng dự báo và notebook 23 xác minh phiên bản cuối.
+- Chạy `uv run --locked python -m tools.submission` để tạo `artifacts/FMCG-reference.zip` từ sáu tài liệu đã duyệt. Kiểm tra tệp SHA256.json sau khi giải nén. Tên và MSSV chỉ có trong bản lớp lưu riêng trên máy.
+- Dùng bản có danh sách thành viên để nộp qua kênh riêng của lớp. Gửi đúng đường dẫn nhánh nghiên cứu và thử mở bằng tài khoản được cấp quyền. Trang gốc của kho có thể mở nhánh demo.
+
 ## Kiểm tra trước khi nộp
 
 1. Điền tên, MSSV và đóng góp thực tế vào hồ sơ nhóm. Đề yêu cầu thành viên tự viết mã. Nêu rõ phạm vi dùng bản tham khảo có AI hỗ trợ và xác nhận những phần từng thành viên đã tự thực hiện.

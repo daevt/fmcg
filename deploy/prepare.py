@@ -5,7 +5,7 @@ import hashlib
 import json
 import re
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 import pandas as pd
 
@@ -49,6 +49,14 @@ PANEL = [
 ]
 
 
+def add_entry(bundle: ZipFile, name: str, content: bytes | str):
+    """Keep ZIP timestamps and permissions independent of the build host."""
+    entry = ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+    entry.create_system = 3
+    entry.external_attr = 0o100644 << 16
+    bundle.writestr(entry, content, compress_type=ZIP_DEFLATED)
+
+
 def prepare(source: Path = OUT, target: Path | None = None, *, demo=False):
     profile = "demo" if demo else "research"
     target = target or ROOT / ".release" / ("demo/bundle.zip" if demo else "bundle.zip")
@@ -83,11 +91,11 @@ def prepare(source: Path = OUT, target: Path | None = None, *, demo=False):
     partial = target.with_suffix(".part")
     with ZipFile(partial, "w", compression=ZIP_DEFLATED) as bundle:
         for path in (*STATIC, *monitoring):
-            bundle.write(source / path, arcname=path)
-        bundle.writestr("cleaned_panel.parquet", panel.to_parquet(index=False))
-        bundle.writestr("performance.parquet", performance.to_parquet(index=False))
-        bundle.writestr("shortages.csv", losses.to_csv(index=False))
-        bundle.writestr(f"monitoring/{version}/lag_sample.parquet", sample.to_parquet(index=False))
+            add_entry(bundle, path, (source / path).read_bytes())
+        add_entry(bundle, "cleaned_panel.parquet", panel.to_parquet(index=False))
+        add_entry(bundle, "performance.parquet", performance.to_parquet(index=False))
+        add_entry(bundle, "shortages.csv", losses.to_csv(index=False, lineterminator="\n"))
+        add_entry(bundle, f"monitoring/{version}/lag_sample.parquet", sample.to_parquet(index=False))
     partial.replace(target)
     return {
         "version": version,
