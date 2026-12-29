@@ -1,0 +1,10 @@
+# Kaggle data and files made by the pipeline
+data/
+outputs/
+bundle/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.venv/
+.DS_Store

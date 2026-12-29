@@ -1,0 +1,80 @@
+# Every business assumption and date used by the project lives in this file.
+
+seed: 42
+
+# ---------------------------------------------------------------- scope
+stores_per_type: 5          # 5 stores x 4 Rossmann store types = 20 stores
+horizon_days: 14            # each forecast covers the next 14 days
+review_days: 7              # a planner orders once a week, Friday at close
+
+# ---------------------------------------------------------------- timeline
+# All boundaries are Fridays. A window starts the day AFTER its first date.
+timeline:
+  history_start:   2013-01-01
+  tuning_start:    2014-08-22   # choose LightGBM hyperparameters
+  selection_start: 2014-10-17   # choose the forecasting model
+  policy_start:    2015-01-30   # choose the safety-stock level
+  test_start:      2015-05-29   # final evaluation, nothing is chosen here
+  test_end:        2015-07-24
+  data_end:        2015-07-31
+
+# ---------------------------------------------------------------- products
+categories:
+  fresh:
+    list_price: 4.50
+    shelf_life_days: 10
+    lead_time_days: [1, 4]      # drawn once per store
+    discount_depth: [0.10, 0.25]
+    weather_factor: 1.0
+  packaged:
+    list_price: 8.00
+    shelf_life_days: 90
+    lead_time_days: [4, 7]
+    discount_depth: [0.05, 0.15]
+    weather_factor: 0.4
+
+# ---------------------------------------------------------------- simulator
+simulation:
+  regions: [north, central, south, west]
+  fresh_share: [0.20, 0.40]     # base share of store revenue
+  weekend_shift: 0.025          # fresh gains share Friday to Sunday
+  promo_shift: 0.025            # fresh gains share during promotions
+  seasonal_swing: 0.04          # effect of the weather index on the share
+  weather_sensitivity: [0.10, 0.40]
+  share_noise: {persistence: 0.6, sd: 0.015}
+  extra_campaign_every_weeks: 8 # one synthetic Friday-Saturday campaign
+  opening_stock_days: 14
+  # How stores order today: recent average plus a flat margin. Calibrated so that shelves
+  # run empty on about 8-9% of open days, close to published retail averages.
+  current_practice: {average_days: 28, margin: 0.10}
+
+# Errors injected into the simulated point-of-sale export (share of rows).
+defects:
+  missing_rows: 0.010
+  duplicate_rows: 0.005
+  messy_labels: 0.030
+  negative_units: 0.002
+
+# ---------------------------------------------------------------- costs
+# Shares of list price. Illustrative: replace with finance-approved values.
+costs:
+  shortage: 0.50                # lost margin plus goodwill, per unit short
+  waste: 0.70                   # purchase cost of a unit that expires
+  holding_per_day: 0.002        # capital and storage, per unit per day
+
+# ---------------------------------------------------------------- policy
+service_target: 0.95            # share of weekly cycles without a stockout
+safety_quantiles: [0.80, 0.90, 0.95, 0.975, 0.99]
+calibration_weeks: 12           # recent weekly forecasts used to size buffers
+interval_coverage: 0.90
+
+# ---------------------------------------------------------------- monitoring
+monitoring:
+  window_days: 14
+  wape_ratio_limit: 1.25        # rolling WAPE / validation WAPE
+  bias_limit: 0.10              # |rolling bias| as a share of demand
+  coverage_floor: 0.80
+  psi_watch: 0.10
+  psi_alert: 0.25
+  consecutive_days: 3           # days in breach before an alert is raised
+  challenger_gain: 0.05         # WAPE gain needed to replace the champion
